@@ -11,6 +11,7 @@ import org.eclipse.ui.texteditor.ITextEditor;
 
 import com.kcube.md.util.EditorInputs;
 import com.kcube.md.util.SourceScroll;
+import com.kcube.md.util.TaskToggle;
 
 /**
  * 텍스트 에디터 하나를 따라가며 {@link MarkdownBrowser} 를 실시간으로 갱신한다. 문서가 바뀌면 300ms 디바운스로 다시
@@ -65,6 +66,7 @@ public class LivePreview {
 	 */
 	public LivePreview(MarkdownBrowser preview) {
 		_preview = preview;
+		_preview.setTaskToggleHandler((line, checked) -> TaskToggle.apply(_document, line, checked));
 	}
 
 	/**

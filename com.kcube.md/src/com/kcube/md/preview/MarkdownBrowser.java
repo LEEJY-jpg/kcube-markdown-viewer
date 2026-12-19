@@ -13,6 +13,8 @@ import org.eclipse.swt.SWT;
 import org.eclipse.swt.SWTError;
 import org.eclipse.swt.SWTException;
 import org.eclipse.swt.browser.Browser;
+import java.util.function.BiPredicate;
+
 import org.eclipse.swt.browser.BrowserFunction;
 import org.eclipse.swt.browser.LocationEvent;
 import org.eclipse.swt.browser.LocationListener;
@@ -98,6 +100,9 @@ public class MarkdownBrowser {
 	/** 로딩 완료 전에 요청된 스크롤 위치 (원본 줄 번호, 없으면 -1) */
 	private double _pendingLine = -1;
 
+	/** 체크박스 토글을 Source 문서에 반영하는 핸들러 (없으면 null) */
+	private BiPredicate<Integer, Boolean> _taskHandler;
+
 	/** Eclipse 텍스트 글꼴이 바뀌면 미리보기 글꼴도 다시 적용하는 리스너 */
 	private final IPropertyChangeListener _fontListener = event -> onPropertyChange(event.getProperty());
 
@@ -141,6 +146,7 @@ public class MarkdownBrowser {
 			}
 		});
 		createLinkFunction();
+		createTaskFunction();
 		JFaceResources.getFontRegistry().addListener(_fontListener);
 		EditorsUI.getPreferenceStore().addPropertyChangeListener(_themeListener);
 		_browser.addDisposeListener(e -> {
@@ -392,6 +398,31 @@ public class MarkdownBrowser {
 					openLinkLater(url);
 				}
 				return null;
+			}
+		};
+	}
+
+	/**
+	 * 작업 목록 체크박스 토글을 처리할 핸들러를 지정한다. 핸들러는 (줄 번호 0 기준, 체크 여부) 를 받아 성공 여부를 돌려준다.
+	 *
+	 * @param handler 토글 핸들러 (null 이면 토글을 되돌린다)
+	 */
+	public void setTaskToggleHandler(BiPredicate<Integer, Boolean> handler) {
+		_taskHandler = handler;
+	}
+
+	/**
+	 * JS 의 체크박스 변경 처리(onTaskChange)가 호출하는 kcToggleTask(line, checked) 함수를 등록한다.
+	 */
+	private void createTaskFunction() {
+		new BrowserFunction(_browser, "kcToggleTask") {
+			@Override
+			public Object function(Object[] arguments) {
+				if (_taskHandler != null && arguments.length > 1 && arguments[0] instanceof Number line
+						&& arguments[1] instanceof Boolean checked) {
+					return _taskHandler.test(line.intValue(), checked);
+				}
+				return Boolean.FALSE;
 			}
 		};
 	}

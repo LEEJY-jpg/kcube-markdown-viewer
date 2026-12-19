@@ -29,6 +29,7 @@ import com.kcube.md.outline.MarkdownOutlinePage;
 import com.kcube.md.preview.LivePreview;
 import com.kcube.md.preview.MarkdownBrowser;
 import com.kcube.md.util.EditorInputs;
+import com.kcube.md.util.TaskToggle;
 import com.kcube.md.util.SourceScroll;
 
 /**
@@ -128,6 +129,7 @@ public class MarkdownMultiPageEditor extends MultiPageEditorPart {
 		page.setLayout(new FillLayout());
 		try {
 			_preview = new MarkdownBrowser(page);
+			_preview.setTaskToggleHandler((line, checked) -> TaskToggle.apply(getDocument(), line, checked));
 		} catch (SWTError | SWTException e) {
 			if (_log.isErrorEnabled()) {
 				_log.error("Failed to create browser for preview", e);

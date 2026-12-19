@@ -501,6 +501,25 @@ function onLinkClick(event) {
 content.addEventListener('click', onLinkClick);
 
 /**
+ * 작업 목록 체크박스 변경을 Java 의 kcToggleTask() 에 넘겨 Source 의 [ ]/[x] 를 바꾼다.
+ * 문서가 바뀌면 Preview 가 다시 렌더링되므로, Java 가 처리하지 못하면 원래 상태로 되돌린다.
+ * @param {Event} event change 이벤트
+ */
+function onTaskChange(event) {
+	var box = event.target;
+	var line = box && box.getAttribute ? box.getAttribute('data-task-line') : null;
+	if (line === null || Number(line) < 0) {
+		return;
+	}
+	var handled = typeof window.kcToggleTask === 'function' && window.kcToggleTask(Number(line), box.checked) === true;
+	if (!handled) {
+		box.checked = !box.checked;
+	}
+}
+
+content.addEventListener('change', onTaskChange);
+
+/**
  * 텍스트를 클립보드로 복사한다.
  * @param {string} text 복사할 텍스트
  * @returns {boolean} 성공 여부

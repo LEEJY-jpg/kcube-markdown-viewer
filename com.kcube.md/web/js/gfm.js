@@ -31,7 +31,7 @@ function kcGfm(md) {
 	 * @returns {string} 출력 HTML
 	 */
 	md.renderer.rules.kc_task_checkbox = function(tokens, idx) {
-		return '<input type="checkbox" class="task-list-item-checkbox" disabled' + (tokens[idx].meta.checked ? ' checked' : '') + '> ';
+		return '<input type="checkbox" class="task-list-item-checkbox" data-task-line="' + tokens[idx].meta.line + '"' + (tokens[idx].meta.checked ? ' checked' : '') + '> ';
 	};
 
 	/**
@@ -126,7 +126,7 @@ function kcTaskLists(state) {
 		}
 		first.content = first.content.substring(match[0].length);
 		var box = new state.Token('kc_task_checkbox', '', 0);
-		box.meta = { checked: match[1] !== ' ' };
+		box.meta = { checked: match[1] !== ' ', line: tokens[i - 2].map ? tokens[i - 2].map[0] : -1 };
 		inline.children.unshift(box);
 		var item = tokens[i - 2];
 		item.attrJoin('class', 'task-list-item');
