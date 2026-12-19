@@ -136,6 +136,7 @@
 ### 3.12 Preview zoom
 - Ctrl/Cmd with `+` / `-` or the wheel changes the zoom by 10% (50% to 300%), and Ctrl/Cmd+0 resets it to 100%. The Source font is not changed.
 - `js/zoom.js` sets CSS `zoom` on `#content` and keeps the source line at the top of the page in place. Older engines return `getBoundingClientRect()` divided by the zoom, which `viewportTop()` corrects.
+- Images and mermaid diagrams shrunk to fit the page are capped at `100%` and would not grow, so the CSS variable `--kc-zoom` raises that cap by the zoom level. They scroll horizontally once wider than the page.
 - JS reports the level to Java with `kcZoomChanged(percent)`; `PreviewZoom` stores it in the workspace preferences (`com.kcube.md/preview.zoom`) and every open preview follows.
 - On the Split tab the Eclipse font zoom shortcuts run first, so `PreviewZoomHandler` takes over those commands while the preview has focus (`activeFocusControlId` condition in `plugin.xml`).
 

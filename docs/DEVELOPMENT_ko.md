@@ -136,6 +136,7 @@
 ### 3.12 Preview 확대/축소
 - Ctrl/Cmd 와 `+` / `-` 또는 휠로 10% 씩(50~300%) 바꾸고 Ctrl/Cmd+0 으로 100% 로 되돌린다. Source 글꼴은 바뀌지 않는다.
 - `js/zoom.js` 가 `#content` 에 CSS `zoom` 을 걸고, 화면 맨 위에 보이던 원본 줄을 유지한다. 옛 엔진은 `getBoundingClientRect()` 를 배율로 나눈 값으로 주므로 `viewportTop()` 으로 보정한다.
+- 본문 폭에 맞춰 줄어든 이미지와 mermaid 다이어그램은 `100%` 로 묶여 커지지 않으므로, CSS 변수 `--kc-zoom` 으로 폭 제한을 배율만큼 늘린다. 본문보다 넓어지면 가로로 스크롤한다.
 - 배율은 JS 가 `kcZoomChanged(percent)` 로 Java 에 넘기면 `PreviewZoom` 이 워크스페이스 설정(`com.kcube.md/preview.zoom`)에 저장하고, 열려 있는 모든 Preview 가 따라 바뀐다.
 - Split 탭에서는 Eclipse 의 글꼴 확대 단축키가 먼저 동작하므로, 미리보기에 포커스가 있으면 `PreviewZoomHandler` 가 그 명령을 대신 받는다 (`plugin.xml` 의 `activeFocusControlId` 조건).
 

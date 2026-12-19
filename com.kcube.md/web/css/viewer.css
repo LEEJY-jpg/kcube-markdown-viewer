@@ -7,8 +7,9 @@ html.kc-dark,
 html.kc-dark body {
 	background: var(--kc-bg, #1e1f22);
 }
+/* 폭에 맞춰 줄어든 이미지·다이어그램도 확대되도록, 폭 제한을 배율만큼 늘린다 (--kc-zoom 은 zoom.js 가 설정) */
 .MarkDownViewer img {
-	max-width: 100%;
+	max-width: calc(100% * var(--kc-zoom, 1));
 }
 .MarkDownViewer .code-header {
 	display: flex;
@@ -31,8 +32,11 @@ html.kc-dark body {
 	overflow-x: auto;
 }
 .MarkDownViewer pre.kc-mermaid svg {
-	max-width: 100%;
+	max-width: calc(100% * var(--kc-zoom, 1));
 	height: auto;
+}
+.MarkDownViewer pre.kc-mermaid svg[width="100%"] {
+	width: calc(100% * var(--kc-zoom, 1));
 }
 .MarkDownViewer .kc-mermaid-error {
 	text-align: left;
