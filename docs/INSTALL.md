@@ -56,6 +56,7 @@ open -a Eclipse --args -clean
 - Opening a `.md` / `.markdown` file shows **Source** / **Preview** tabs.
 - Open the live preview view via Window > Show View > Other… > **Markdown** > Markdown Preview.
 - In Preview, press Ctrl/Cmd+F to open the search bar (case-insensitive; Enter / Shift+Enter to move, Esc to close).
+- In Preview, press Ctrl/Cmd with `+` / `-` or the mouse wheel to zoom, and Ctrl/Cmd+0 to reset.
 
 ## Troubleshooting
 

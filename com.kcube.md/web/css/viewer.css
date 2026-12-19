@@ -72,6 +72,19 @@ html.kc-dark body {
 	font-size: 11px;
 	cursor: pointer;
 }
+/* 확대/축소할 때 잠깐 보이는 배율 (zoom.js) */
+#zoom-label {
+	position: fixed;
+	right: 16px;
+	bottom: 12px;
+	z-index: 1000;
+	padding: 3px 10px;
+	border-radius: 4px;
+	background: rgba(0, 0, 0, 0.75);
+	color: #fff;
+	font-size: 13px;
+	pointer-events: none;
+}
 mark.kc-hit {
 	background: #ffe58f;
 	color: inherit;

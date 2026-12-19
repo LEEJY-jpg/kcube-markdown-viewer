@@ -7,6 +7,7 @@ import java.util.List;
 
 import org.eclipse.core.runtime.FileLocator;
 import org.eclipse.core.runtime.URIUtil;
+import org.eclipse.core.runtime.preferences.IEclipsePreferences.IPreferenceChangeListener;
 import org.eclipse.jface.resource.JFaceResources;
 import org.eclipse.jface.util.IPropertyChangeListener;
 import org.eclipse.swt.SWT;
@@ -25,7 +26,9 @@ import org.eclipse.swt.graphics.RGB;
 import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Control;
 import org.eclipse.swt.widgets.Display;
+import org.eclipse.ui.PlatformUI;
 import org.eclipse.ui.editors.text.EditorsUI;
+import org.eclipse.ui.swt.IFocusService;
 import org.osgi.framework.Bundle;
 import org.osgi.framework.FrameworkUtil;
 import org.slf4j.Logger;
@@ -46,6 +49,15 @@ public class MarkdownBrowser {
 
 	/** 번들 안의 JS 뷰어 페이지 경로 */
 	private static final String VIEWER_PATH = "web/viewer.html";
+
+	/** 포커스 추적 ID. plugin.xml 의 확대/축소 핸들러가 이 값으로 미리보기에 포커스가 있는지 판단한다. */
+	private static final String FOCUS_ID = "com.kcube.md.preview.browser";
+
+	/** 브라우저 컨트롤에 이 래퍼를 보관하는 데이터 키 */
+	private static final String DATA_KEY = MarkdownBrowser.class.getName();
+
+	/** 배율을 바꾼 뒤 파일에 저장하기까지의 지연(ms) */
+	private static final int ZOOM_SAVE_MS = 1000;
 
 	/** Windows 에서 IE 로 동작할 때 뷰어 대신 보여 주는 Edge 전환 안내 페이지 (IE 에서도 보여야 하므로 정적 HTML) */
 	private static final String IE_MODE_GUIDE_HTML = """
@@ -97,6 +109,9 @@ public class MarkdownBrowser {
 	/** 마지막으로 적용한 글꼴·테마 스크립트 (적용한 적 없으면 null) */
 	private String _appliedStyleScript;
 
+	/** 마지막으로 적용한 배율(%) (적용한 적 없으면 -1) */
+	private int _appliedZoom = -1;
+
 	/** 로딩 완료 전에 요청된 스크롤 위치 (원본 줄 번호, 없으면 -1) */
 	private double _pendingLine = -1;
 
@@ -108,6 +123,12 @@ public class MarkdownBrowser {
 
 	/** 에디터 배경색 설정(테마 전환 포함)이 바뀌면 미리보기 테마를 다시 적용하는 리스너 */
 	private final IPropertyChangeListener _themeListener = event -> onEditorPreferenceChange(event.getProperty());
+
+	/** 다른 미리보기에서 배율이 바뀌면 따라 바꾸는 리스너 */
+	private final IPreferenceChangeListener _zoomListener = event -> onZoomPreferenceChange();
+
+	/** 배율을 파일에 저장하는 지연 작업 */
+	private final Runnable _zoomSaveTask = PreviewZoom::save;
 
 	/**
 	 * 브라우저를 만들고 뷰어 페이지 로딩을 시작한다.
@@ -125,7 +146,9 @@ public class MarkdownBrowser {
 					_appliedMarkdown = null;
 					_appliedBaseUri = null;
 					_appliedStyleScript = null;
+					_appliedZoom = -1;
 					_ready = true;
+					applyZoom();
 					apply();
 					if (_pendingLine >= 0) {
 						scrollToLine(_pendingLine);
@@ -147,11 +170,17 @@ public class MarkdownBrowser {
 		});
 		createLinkFunction();
 		createTaskFunction();
+		createZoomFunction();
+		_browser.setData(DATA_KEY, this);
+		PlatformUI.getWorkbench().getService(IFocusService.class).addFocusTracker(_browser, FOCUS_ID);
+		PreviewZoom.addListener(_zoomListener);
 		JFaceResources.getFontRegistry().addListener(_fontListener);
 		EditorsUI.getPreferenceStore().addPropertyChangeListener(_themeListener);
 		_browser.addDisposeListener(e -> {
 			JFaceResources.getFontRegistry().removeListener(_fontListener);
 			EditorsUI.getPreferenceStore().removePropertyChangeListener(_themeListener);
+			PreviewZoom.removeListener(_zoomListener);
+			PreviewZoom.save();
 		});
 		if (isWindows() && !"edge".equals(_browser.getBrowserType())) {
 			// IE 에서는 뷰어가 동작하지 않는다. _ready 가 false 로 남으므로 이후의 JS 호출은 모두 생략된다
@@ -243,6 +272,55 @@ public class MarkdownBrowser {
 		_browser.setFocus();
 		if (!_browser.execute("openSearch();") && _log.isWarnEnabled()) {
 			_log.warn("Failed to execute openSearch script");
+		}
+	}
+
+	/**
+	 * @param control 컨트롤 (null 허용)
+	 * @return 컨트롤이 미리보기 브라우저면 그 래퍼, 아니면 null
+	 */
+	static MarkdownBrowser of(Object control) {
+		return control instanceof Browser browser && !browser.isDisposed()
+				&& browser.getData(DATA_KEY) instanceof MarkdownBrowser preview ? preview : null;
+	}
+
+	/**
+	 * 미리보기를 한 단계 확대/축소한다.
+	 *
+	 * @param direction 1 이면 확대, -1 이면 축소
+	 */
+	void stepZoom(int direction) {
+		if (!_ready || _browser.isDisposed()) {
+			return;
+		}
+		if (!_browser.execute("stepZoom(" + direction + ",'command');") && _log.isWarnEnabled()) {
+			_log.warn("Failed to execute stepZoom script");
+		}
+	}
+
+	/**
+	 * 저장된 배율을 적용한다. 이미 같은 배율이면 생략한다.
+	 */
+	private void applyZoom() {
+		int percent = PreviewZoom.get();
+		if (!_ready || _browser.isDisposed() || percent == _appliedZoom) {
+			return;
+		}
+		if (!_browser.execute("setZoom(" + percent + ");")) {
+			if (_log.isWarnEnabled()) {
+				_log.warn("Failed to execute setZoom script");
+			}
+			return;
+		}
+		_appliedZoom = percent;
+	}
+
+	/**
+	 * 저장된 배율이 바뀌면 다음 UI 이벤트에서 적용한다. 다른 브라우저의 콜백 안에서 바로 실행하면 Edge 가 교착될 수 있다.
+	 */
+	private void onZoomPreferenceChange() {
+		if (!_browser.isDisposed()) {
+			_browser.getDisplay().asyncExec(this::applyZoom);
 		}
 	}
 
@@ -423,6 +501,26 @@ public class MarkdownBrowser {
 					return _taskHandler.test(line.intValue(), checked);
 				}
 				return Boolean.FALSE;
+			}
+		};
+	}
+
+	/**
+	 * 사용자가 배율을 바꾸면 JS(zoom.js)가 호출하는 kcZoomChanged(percent) 함수를 등록한다. 배율을 저장하면 다른
+	 * 미리보기도 따라 바뀐다.
+	 */
+	private void createZoomFunction() {
+		new BrowserFunction(_browser, "kcZoomChanged") {
+			@Override
+			public Object function(Object[] arguments) {
+				if (arguments.length > 0 && arguments[0] instanceof Number percent) {
+					_appliedZoom = percent.intValue(); // 이 브라우저에는 이미 적용돼 있다
+					PreviewZoom.set(_appliedZoom);
+					Display display = _browser.getDisplay();
+					display.timerExec(-1, _zoomSaveTask);
+					display.timerExec(ZOOM_SAVE_MS, _zoomSaveTask);
+				}
+				return null;
 			}
 		};
 	}

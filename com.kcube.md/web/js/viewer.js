@@ -382,13 +382,14 @@ function slugify(text) {
 function lineAnchors() {
 	var anchors = [{ line: 0, top: 0 }];
 	var elements = content.querySelectorAll('[data-line]');
+	var toTop = viewportTop();
 	for (var i = 0; i < elements.length; i++) {
 		var element = elements[i];
 		if (!element.getClientRects().length) {
 			continue; // 숨겨진 블록 (접힌 코드 등)
 		}
 		var line = Number(element.getAttribute('data-line'));
-		var top = element.getBoundingClientRect().top + window.pageYOffset;
+		var top = toTop(element) + window.pageYOffset;
 		var last = anchors[anchors.length - 1];
 		if (line > last.line && top >= last.top) {
 			anchors.push({ line: line, top: top });
@@ -574,8 +575,8 @@ function copyInlineCode(element) {
 	var rect = element.getBoundingClientRect();
 	var overlay = document.createElement('span');
 	overlay.className = 'MarkDownViewer_copy-overlay';
-	overlay.style.left = rect.left + 'px';
-	overlay.style.top = (rect.top - 20) + 'px';
+	overlay.style.left = rect.left * zoomRectFactor() + 'px';
+	overlay.style.top = (viewportTop()(element) - 20) + 'px';
 	overlay.textContent = 'copied';
 	document.body.appendChild(overlay);
 	setTimeout(function() { document.body.removeChild(overlay); }, 600);

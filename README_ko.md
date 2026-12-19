@@ -12,6 +12,7 @@ Eclipse에서 Markdown(`.md`, `.markdown`) 파일을 **Source / Preview** 탭으
 - **실시간 Markdown Preview 뷰**: Window > Show View > Other… > Markdown > *Markdown Preview* 에서 편집 내용을 입력 즉시 옆 뷰로 확인할 수 있습니다.
 - **Outline**: Outline 뷰에 헤딩 목차가 나오고, 누르면 Source 나 Preview 에서 그 위치로 이동합니다.
 - **Preview 검색**: Ctrl/Cmd+F 로 검색바를 열어 대소문자 구분 없이 검색합니다. 한글을 지원하며 Enter / Shift+Enter 로 이동합니다.
+- **Preview 확대/축소**: Ctrl/Cmd 와 `+` / `-` 또는 마우스 휠로 이미지·수식·다이어그램까지 50~300% 로 확대/축소하고, Ctrl/Cmd+0 으로 되돌립니다. 배율은 저장되며 모든 Preview 에 함께 적용됩니다.
 - **Source와 같은 글꼴·테마**: Eclipse 텍스트 글꼴을 Preview에 그대로 적용하고, 에디터 배경이 어두우면 다크 테마로 바뀝니다.
 - **링크**: 웹 링크는 시스템 브라우저로, 다른 파일 링크는 Eclipse 에디터로 엽니다 (`#L10` 은 해당 줄로 이동).
 - **GitHub 확장 문법**: 표, 취소선, 작업 목록, 알림 상자(`> [!NOTE]`), 각주.

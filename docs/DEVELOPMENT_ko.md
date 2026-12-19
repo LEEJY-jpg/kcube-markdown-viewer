@@ -133,6 +133,12 @@
 - [x] 다크 테마 — 완료 (3.7, Eclipse 에디터 배경색 기준)
 - [x] 미리보기 링크 클릭 시 이클립스에서 파일 열기 — 완료 (3.6)
 
+### 3.12 Preview 확대/축소
+- Ctrl/Cmd 와 `+` / `-` 또는 휠로 10% 씩(50~300%) 바꾸고 Ctrl/Cmd+0 으로 100% 로 되돌린다. Source 글꼴은 바뀌지 않는다.
+- `js/zoom.js` 가 `#content` 에 CSS `zoom` 을 걸고, 화면 맨 위에 보이던 원본 줄을 유지한다. 옛 엔진은 `getBoundingClientRect()` 를 배율로 나눈 값으로 주므로 `viewportTop()` 으로 보정한다.
+- 배율은 JS 가 `kcZoomChanged(percent)` 로 Java 에 넘기면 `PreviewZoom` 이 워크스페이스 설정(`com.kcube.md/preview.zoom`)에 저장하고, 열려 있는 모든 Preview 가 따라 바뀐다.
+- Split 탭에서는 Eclipse 의 글꼴 확대 단축키가 먼저 동작하므로, 미리보기에 포커스가 있으면 `PreviewZoomHandler` 가 그 명령을 대신 받는다 (`plugin.xml` 의 `activeFocusControlId` 조건).
+
 ## 4. 아키텍처
 
 ### 4.1 구성
@@ -152,7 +158,7 @@ kcube-markdown-viewer/
 │   ├── web/                                # 기존 JS 뷰어 (오프라인 동작)
 │   │   ├── viewer.html
 │   │   ├── css/                            # bootstrap, highlight 테마, MarkDownViewer.css, viewer.css
-│   │   ├── js/                             # markdown-it, highlight.js, gfm.js, math.js, viewer.js, search.js
+│   │   ├── js/                             # markdown-it, highlight.js, gfm.js, math.js, viewer.js, search.js, zoom.js
 │   │   └── katex/                          # KaTeX 0.16.11 (min js/css, woff2 글꼴)
 │   └── src/com/kcube/md/
 │       ├── editor/
@@ -201,7 +207,7 @@ kcube-markdown-viewer/
 - `org.eclipse.ui.views` — Markdown 카테고리 및 Preview 뷰 등록
 
 ### 4.4 Java ↔ JS 연동 규칙
-- JS 진입점 (Java 에서 `browser.execute` 로 호출): `renderMarkdown(markdown, baseUri)`, `applyFont(family, sizePx)`, `applyTheme(dark, background)`, `openSearch()`, `scrollToLine(line)`. `getTopLine()` 은 `browser.evaluate` 로 읽는다
+- JS 진입점 (Java 에서 `browser.execute` 로 호출): `renderMarkdown(markdown, baseUri)`, `applyFont(family, sizePx)`, `applyTheme(dark, background)`, `openSearch()`, `scrollToLine(line)`, `setZoom(percent)`, `stepZoom(direction, source)`. `getTopLine()` 은 `browser.evaluate` 로 읽는다
 - 뷰어 페이지 로드: `FrameworkUtil.getBundle(...).getEntry("web/viewer.html")` → `FileLocator.toFileURL()` → `browser.setUrl()`
 - 문자열 전달은 반드시 `JsUtils.toJsString()` 사용
   - `"`, `\`, `\n`, `\r`, `\u2028`, `\u2029` 이스케이프

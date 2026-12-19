@@ -36,6 +36,7 @@ KCube Markdown Viewer lets you edit Markdown (`.md`, `.markdown`) files in Eclip
 - Live **Markdown Preview** view that updates as you type
 - Outline view with the heading tree
 - Preview search (Ctrl/Cmd+F): case-insensitive, works with Korean, Enter / Shift+Enter to move between matches
+- Preview zoom (Ctrl/Cmd with +, -, 0 or the mouse wheel), 50% to 300%
 - The Preview uses the same font as the Source editor and follows a dark editor background
 - Links open in the system browser or, for local files, in Eclipse (`#L10` jumps to a line)
 - GitHub extensions: tables, strikethrough, task lists, alerts, footnotes

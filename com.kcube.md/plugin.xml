@@ -27,4 +27,26 @@
          restorable="true"/>
    </extension>
 
+   <!-- 미리보기에 포커스가 있으면 글꼴 확대/축소 명령을 미리보기 확대/축소로 바꾼다 -->
+   <extension point="org.eclipse.ui.handlers">
+      <handler
+         class="com.kcube.md.preview.PreviewZoomHandler"
+         commandId="org.eclipse.ui.edit.text.zoomIn">
+         <activeWhen>
+            <with variable="activeFocusControlId">
+               <equals value="com.kcube.md.preview.browser"/>
+            </with>
+         </activeWhen>
+      </handler>
+      <handler
+         class="com.kcube.md.preview.PreviewZoomHandler"
+         commandId="org.eclipse.ui.edit.text.zoomOut">
+         <activeWhen>
+            <with variable="activeFocusControlId">
+               <equals value="com.kcube.md.preview.browser"/>
+            </with>
+         </activeWhen>
+      </handler>
+   </extension>
+
 </plugin>

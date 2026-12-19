@@ -133,6 +133,12 @@
 - [x] Dark theme — done (3.7, based on the Eclipse editor background)
 - [x] Open files in Eclipse when a preview link is clicked — done (3.6)
 
+### 3.12 Preview zoom
+- Ctrl/Cmd with `+` / `-` or the wheel changes the zoom by 10% (50% to 300%), and Ctrl/Cmd+0 resets it to 100%. The Source font is not changed.
+- `js/zoom.js` sets CSS `zoom` on `#content` and keeps the source line at the top of the page in place. Older engines return `getBoundingClientRect()` divided by the zoom, which `viewportTop()` corrects.
+- JS reports the level to Java with `kcZoomChanged(percent)`; `PreviewZoom` stores it in the workspace preferences (`com.kcube.md/preview.zoom`) and every open preview follows.
+- On the Split tab the Eclipse font zoom shortcuts run first, so `PreviewZoomHandler` takes over those commands while the preview has focus (`activeFocusControlId` condition in `plugin.xml`).
+
 ## 4. Architecture
 
 ### 4.1 Layout
@@ -152,7 +158,7 @@ kcube-markdown-viewer/
 │   ├── web/                                # existing JS viewer (works offline)
 │   │   ├── viewer.html
 │   │   ├── css/                            # bootstrap, highlight theme, MarkDownViewer.css, viewer.css
-│   │   ├── js/                             # markdown-it, highlight.js, gfm.js, math.js, viewer.js, search.js
+│   │   ├── js/                             # markdown-it, highlight.js, gfm.js, math.js, viewer.js, search.js, zoom.js
 │   │   └── katex/                          # KaTeX 0.16.11 (min js/css, woff2 fonts)
 │   └── src/com/kcube/md/
 │       ├── editor/
@@ -201,7 +207,7 @@ kcube-markdown-viewer/
 - `org.eclipse.ui.views` — registers the Markdown category and the Preview view
 
 ### 4.4 Java ↔ JS integration rules
-- JS entry points (called from Java with `browser.execute`): `renderMarkdown(markdown, baseUri)`, `applyFont(family, sizePx)`, `applyTheme(dark, background)`, `openSearch()`, `scrollToLine(line)`; `getTopLine()` is read with `browser.evaluate`
+- JS entry points (called from Java with `browser.execute`): `renderMarkdown(markdown, baseUri)`, `applyFont(family, sizePx)`, `applyTheme(dark, background)`, `openSearch()`, `scrollToLine(line)`, `setZoom(percent)`, `stepZoom(direction, source)`; `getTopLine()` is read with `browser.evaluate`
 - Loading the viewer page: `FrameworkUtil.getBundle(...).getEntry("web/viewer.html")` → `FileLocator.toFileURL()` → `browser.setUrl()`
 - Always use `JsUtils.toJsString()` to pass strings
   - Escape `"`, `\`, `\n`, `\r`, ` `, ` `

@@ -56,6 +56,7 @@ open -a Eclipse --args -clean
 - `.md` / `.markdown` 파일을 열면 **Source** / **Preview** 탭이 보인다.
 - Window > Show View > Other… > **Markdown** > Markdown Preview 로 실시간 미리보기 뷰를 연다.
 - Preview 에서 Ctrl/Cmd+F 로 검색바를 연다 (대소문자 구분 없음, Enter/Shift+Enter 로 이동, Esc 로 닫기).
+- Preview 에서 Ctrl/Cmd 와 `+` / `-` 또는 마우스 휠로 확대/축소하고, Ctrl/Cmd+0 으로 되돌린다.
 
 ## 문제 해결
 
