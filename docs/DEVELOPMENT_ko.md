@@ -85,6 +85,7 @@
 
 ### 3.6 Preview 링크
 - Preview 의 링크 클릭은 브라우저 이동이 아니라 `viewer.js` 의 `onLinkClick` 에서 처리한다.
+- 코드 블록(들여쓰기 포함)과 인라인 코드 안의 `http(s)://` 주소도 `linkCodeUrls()` 가 렌더링 뒤에 링크로 바꾼다. 인라인 코드의 링크를 클릭하면 복사는 하지 않는다.
 - `#앵커` 링크는 문서 안에서 스크롤한다. 해당 `id` 요소가 없으면 GitHub 방식 slug 가 같은 헤딩을 찾는다 (중복은 `-1`, `-2` ...).
 - 그 밖의 링크는 md 파일 폴더 기준 절대 URL 로 바꿔 `BrowserFunction` `kcOpenLink(url)` 로 Java 에 넘기고, `LinkOpener` 가 연다.
   - `http(s)`/`mailto` → 시스템 브라우저/메일 프로그램.

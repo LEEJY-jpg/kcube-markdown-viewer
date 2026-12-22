@@ -85,6 +85,7 @@
 
 ### 3.6 Preview links
 - Clicks on links in the Preview are handled in `viewer.js` (`onLinkClick`), never by browser navigation.
+- `http(s)://` URLs inside code blocks (indented ones included) and inline code are turned into links after rendering by `linkCodeUrls()`. Clicking a link in inline code does not trigger copy.
 - `#anchor` links scroll within the document: an element with that `id`, otherwise a heading whose GitHub-style slug matches (duplicates get `-1`, `-2`, ...).
 - Other links are resolved against the md file's folder and passed to Java through the `kcOpenLink(url)` `BrowserFunction`; `LinkOpener` then opens them:
   - `http(s)`/`mailto` → system browser / mail client.

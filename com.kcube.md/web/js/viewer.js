@@ -111,7 +111,7 @@ md.renderer.rules.html_block = function(tokens, idx) {
  * @returns {string} 인라인 코드 HTML
  */
 md.renderer.rules.code_inline = function(tokens, idx) {
-	return '<code class="inline-code" onclick="copyInlineCode(this)">' + escapeHtml(tokens[idx].content) + '</code>';
+	return '<code class="inline-code" onclick="copyInlineCode(this, event)">' + escapeHtml(tokens[idx].content) + '</code>';
 };
 
 /** 원본 줄 번호(data-line)를 남기는 블록 토큰 종류 */
@@ -202,6 +202,7 @@ function renderMarkdown(markdown, baseUri) {
 	currentBaseUri = baseUri || '';
 	sourceLineCount = (markdown || '').split('\n').length;
 	content.innerHTML = md.render(markdown || '');
+	linkCodeUrls();
 	resolveImages(baseUri);
 	if (typeof renderMath === 'function') {
 		renderMath(); // KaTeX 가 이미 있으면 동기로 채워 스크롤 복원 전에 높이를 확정한다
@@ -363,6 +364,63 @@ function resolveImages(baseUri) {
 			images[i].setAttribute('src', new URL(src, baseUri).href);
 		}
 	}
+}
+
+/**
+ * 코드 블록과 인라인 코드 안의 http(s) 주소를 링크로 바꾼다. 주소 범위는 본문 자동 링크와 같은 linkify 로 찾는다.
+ * 글자는 그대로 두므로 복사 결과는 달라지지 않는다.
+ */
+function linkCodeUrls() {
+	var codes = content.querySelectorAll('code');
+	for (var i = 0; i < codes.length; i++) {
+		var text = codes[i].textContent;
+		if (!/https?:\/\//i.test(text) || codes[i].closest('a')) {
+			continue;
+		}
+		var matches = (md.linkify.match(text) || []).filter(function(match) {
+			return /^https?:\/\//i.test(match.raw);
+		});
+		// 뒤에서부터 바꿔야 앞쪽 주소의 위치가 유지된다
+		for (var j = matches.length - 1; j >= 0; j--) {
+			var url = md.normalizeLink(matches[j].url);
+			if (md.validateLink(url)) {
+				wrapCodeLink(codes[i], matches[j].index, matches[j].lastIndex, url);
+			}
+		}
+	}
+}
+
+/**
+ * 코드 요소의 글자 범위를 링크로 감싼다. 문법 강조가 주소를 여러 요소로 나눈 경우(예: '//' 를 주석으로 봄)
+ * 조각마다 같은 주소의 링크를 만든다.
+ * @param {HTMLElement} code 코드 요소
+ * @param {number} start 시작 위치 (textContent 기준)
+ * @param {number} end 끝 위치 (포함하지 않음)
+ * @param {string} url 링크 주소
+ */
+function wrapCodeLink(code, start, end, url) {
+	var walker = document.createTreeWalker(code, NodeFilter.SHOW_TEXT, null);
+	var parts = [];
+	var offset = 0;
+	while (offset < end && walker.nextNode()) {
+		var node = walker.currentNode;
+		var from = Math.max(start - offset, 0);
+		var to = Math.min(end - offset, node.length);
+		if (from < to) {
+			parts.push({ node: node, from: from, to: to });
+		}
+		offset += node.length;
+	}
+	parts.forEach(function(part) {
+		var target = part.from ? part.node.splitText(part.from) : part.node;
+		if (part.to - part.from < target.length) {
+			target.splitText(part.to - part.from);
+		}
+		var link = document.createElement('a');
+		link.setAttribute('href', url);
+		target.parentNode.insertBefore(link, target);
+		link.appendChild(target);
+	});
 }
 
 /**
@@ -566,9 +624,14 @@ function toggleCode(label) {
 
 /**
  * 인라인 코드를 복사하고 'copied' 오버레이를 잠깐 표시한다.
+ * 코드 안의 링크를 클릭했으면 링크만 열리도록 복사하지 않는다.
  * @param {HTMLElement} element 인라인 코드 요소
+ * @param {MouseEvent} event 클릭 이벤트
  */
-function copyInlineCode(element) {
+function copyInlineCode(element, event) {
+	if (event.target.closest('a[href]')) {
+		return;
+	}
 	if (!copyText(element.textContent.trim())) {
 		return;
 	}
