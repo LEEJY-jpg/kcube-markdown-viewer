@@ -165,8 +165,9 @@ function applyFont(family, sizePx) {
 		document.head.appendChild(style);
 	}
 	var face = '"' + family.replace(/["\\]/g, '') + '", monospace';
-	// KaTeX 수식은 자체 수학 글꼴을 써야 하므로 제외한다
-	style.textContent = '.MarkDownViewer, .MarkDownViewer *:not(.katex):not(.katex *) { font-family: ' + face + ' !important; }'
+	// KaTeX 수식은 자체 수학 글꼴을 써야 하므로 제외한다. mermaid 는 기본 글꼴로 상자 크기를 재므로, 표시할 때
+	// 글꼴이 바뀌면 글자가 잘린다. :not() 이 우선순위를 높여 아래 mermaid 규칙을 이기므로 여기서도 제외해야 한다
+	style.textContent = '.MarkDownViewer, .MarkDownViewer *:not(.katex):not(.katex *):not(.kc-mermaid):not(.kc-mermaid *) { font-family: ' + face + ' !important; }'
 		+ '.MarkDownViewer { font-size: ' + sizePx + 'px !important; }'
 		+ '.MarkDownViewer .kc-mermaid, .MarkDownViewer .kc-mermaid * { font-family: "trebuchet ms", verdana, arial, sans-serif !important; }'
 		+ '.MarkDownViewer pre, .MarkDownViewer code { font-size: 1em !important; }'
