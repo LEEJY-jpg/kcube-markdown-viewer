@@ -34,9 +34,19 @@ html.kc-dark body {
 .MarkDownViewer pre.kc-mermaid svg {
 	max-width: calc(100% * var(--kc-zoom, 1));
 	height: auto;
+	/* bootstrap 의 pre 줄바꿈 규칙(break-all)을 물려받으면 mermaid 가 잰 것과 다르게 단어 중간에서 줄이 바뀐다 */
+	word-break: normal;
+	word-wrap: normal;
 }
 .MarkDownViewer pre.kc-mermaid svg[width="100%"] {
 	width: calc(100% * var(--kc-zoom, 1));
+}
+/* bootstrap 의 .label(75%, 굵게)이 mermaid 의 같은 이름 클래스에 걸리는 것을 되돌린다. mermaid 는 본문 밖에서 글자 크기를
+   재므로 .MarkDownViewer 로 한정하면 잰 크기와 표시 크기가 달라져 글자가 잘린다 (SVG id 는 viewer.js 가 붙인다) */
+svg[id^="kc-mermaid-"] .label {
+	font-size: inherit;
+	font-weight: inherit;
+	line-height: inherit;
 }
 .MarkDownViewer .kc-mermaid-error {
 	text-align: left;
