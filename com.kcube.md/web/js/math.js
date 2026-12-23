@@ -241,16 +241,19 @@ function loadKatex() {
 /**
  * 본문의 수식 자리 표시 요소를 KaTeX 로 채운다. KaTeX 가 이미 있으면 바로(동기) 채워 렌더링 직후 높이가 확정되고,
  * 처음이면 불러온 뒤 채운다. 문법 오류는 KaTeX 가 해당 수식만 빨간 글씨로 보여 준다.
+ * @param {HTMLElement} root 렌더링 결과를 담은 요소
  */
-function renderMath() {
-	if (!content.querySelector('.kc-math')) {
+function renderMath(root) {
+	if (!root.querySelector('.kc-math')) {
 		return;
 	}
 	if (window.katex) {
-		fillMath();
+		fillMath(root);
 		return;
 	}
-	loadKatex().then(fillMath, function(err) {
+	loadKatex().then(function() {
+		fillMath(root);
+	}, function(err) {
 		if (window.console) {
 			console.error(err);
 		}
@@ -258,10 +261,11 @@ function renderMath() {
 }
 
 /**
- * 아직 채우지 않은 수식 요소를 KaTeX HTML 로 채운다 (같은 수식은 캐시를 쓴다).
+ * 아직 채우지 않은 수식 요소를 KaTeX HTML 로 채운다 (같은 수식은 캐시를 쓴다). KaTeX 를 먼저 불러와 두어야 한다.
+ * @param {HTMLElement} root 렌더링 결과를 담은 요소
  */
-function fillMath() {
-	var nodes = content.querySelectorAll('.kc-math:not(.kc-math-done)');
+function fillMath(root) {
+	var nodes = root.querySelectorAll('.kc-math:not(.kc-math-done)');
 	for (var i = 0; i < nodes.length; i++) {
 		var node = nodes[i];
 		var display = node.classList.contains('kc-math-display');

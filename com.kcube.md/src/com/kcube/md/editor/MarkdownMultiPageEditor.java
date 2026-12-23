@@ -1,5 +1,8 @@
 package com.kcube.md.editor;
 
+import java.nio.file.Path;
+import java.util.concurrent.CompletableFuture;
+
 import org.eclipse.core.runtime.IProgressMonitor;
 import org.eclipse.jface.dialogs.ErrorDialog;
 import org.eclipse.core.runtime.IStatus;
@@ -24,6 +27,7 @@ import org.eclipse.ui.views.contentoutline.IContentOutlinePage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.kcube.md.export.HtmlExporter;
 import com.kcube.md.outline.MarkdownHeading;
 import com.kcube.md.outline.MarkdownOutlinePage;
 import com.kcube.md.preview.LivePreview;
@@ -241,6 +245,21 @@ public class MarkdownMultiPageEditor extends MultiPageEditorPart {
 		if (_preview != null) {
 			_preview.openSearch();
 		}
+	}
+
+	/**
+	 * 편집 중인 내용(저장하지 않은 변경 포함)을 HTML 파일 하나로 내보낸다.
+	 *
+	 * @param target 저장할 파일 (있으면 덮어쓴다)
+	 * @return 저장한 파일. 실패하면 예외로 완료된다
+	 */
+	public CompletableFuture<Path> exportHtml(Path target) {
+		IDocument document = getDocument();
+		if (_preview == null || document == null) {
+			return CompletableFuture.failedFuture(new IllegalStateException("Preview is not available."));
+		}
+		return HtmlExporter.export(_preview, document.get(), EditorInputs.baseUri(getEditorInput()),
+				getEditorInput().getName(), target);
 	}
 
 	/**

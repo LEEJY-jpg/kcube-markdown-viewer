@@ -141,6 +141,15 @@
 - 배율은 JS 가 `kcZoomChanged(percent)` 로 Java 에 넘기면 `PreviewZoom` 이 워크스페이스 설정(`com.kcube.md/preview.zoom`)에 저장하고, 열려 있는 모든 Preview 가 따라 바뀐다.
 - Split 탭에서는 Eclipse 의 글꼴 확대 단축키가 먼저 동작하므로, 미리보기에 포커스가 있으면 `PreviewZoomHandler` 가 그 명령을 대신 받는다 (`plugin.xml` 의 `activeFocusControlId` 조건).
 
+### 3.13 HTML 내보내기
+- 명령 `com.kcube.md.command.exportHtml` (File 메뉴, 툴바, Source 우클릭, Markdown Preview 뷰 툴바). Markdown 에디터가 활성일 때만 보인다.
+- 저장하지 않은 편집 내용까지 포함해 HTML 파일 하나를 만든다. 화면의 본문은 건드리지 않고 `js/export.js` 의 `exportHtml(token, markdown, baseUri)` 이 따로 렌더링하므로, 활성 탭·테마·배율·검색과 관계없이 항상 밝은 테마의 같은 결과가 나온다.
+- JS 는 본문을 `kcExported(token, html, title, imageUrls, imageSources, error)` 로 Java 에 넘기고, `HtmlExporter` 가 CSS(`css/export.css` 포함)와 로컬 이미지(data URI), 수식이 있으면 KaTeX CSS·글꼴을 넣어 저장한다. 읽을 수 없는 이미지는 원래 `src` 로 되돌리고, `http(s)` 이미지는 주소를 그대로 둔다.
+- 내보낸 파일에는 스크립트가 없다. 복사 버튼과 클릭 이벤트는 걷어 내고, 헤딩에는 GitHub 방식 `id` 를 붙여 문서 안 링크가 동작한다.
+- 받는 사람에게 Eclipse 글꼴이 없을 수 있으므로 본문은 운영체제 기본 글꼴을 쓴다.
+- mermaid 는 설정이 전역이라, 다크 테마 Preview 와 섞이지 않도록 모든 그리기를 `drawMermaid()` 대기열로 하나씩 처리한다.
+- PDF 는 따로 만들지 않는다. 내보낸 파일을 브라우저에서 인쇄하면 된다 (`export.css` 의 `@media print`). 부트스트랩의 인쇄 규칙은 배경색을 지우고 링크마다 주소를 덧붙이므로 내보낼 때 뺀다.
+
 ## 4. 아키텍처
 
 ### 4.1 구성
@@ -159,8 +168,8 @@ kcube-markdown-viewer/
 │   ├── icons/md.png
 │   ├── web/                                # 기존 JS 뷰어 (오프라인 동작)
 │   │   ├── viewer.html
-│   │   ├── css/                            # bootstrap, highlight 테마, MarkDownViewer.css, viewer.css
-│   │   ├── js/                             # markdown-it, highlight.js, gfm.js, math.js, viewer.js, search.js, zoom.js
+│   │   ├── css/                            # bootstrap, highlight 테마, MarkDownViewer.css, viewer.css, export.css(내보낸 파일 전용)
+│   │   ├── js/                             # markdown-it, highlight.js, gfm.js, math.js, viewer.js, search.js, zoom.js, export.js
 │   │   └── katex/                          # KaTeX 0.16.11 (min js/css, woff2 글꼴)
 │   └── src/com/kcube/md/
 │       ├── editor/
@@ -181,6 +190,9 @@ kcube-markdown-viewer/
 │       ├── preview/
 │       │   ├── MarkdownBrowser.java            # JS 뷰어 로드 + 렌더링 호출 래퍼
 │       │   └── LivePreview.java                # 에디터 추적 실시간 갱신 (뷰·Split 공용)
+│       ├── export/
+│       │   ├── ExportHtmlHandler.java          # HTML 내보내기 명령 (저장 위치·결과 대화상자)
+│       │   └── HtmlExporter.java               # 본문에 CSS·이미지·글꼴을 넣어 HTML 파일로 저장
 │       └── util/
 │           ├── JsUtils.java                    # Java 문자열 → JS 리터럴 변환
 │           ├── EditorInputs.java               # md 판별, 이미지 기준 경로
@@ -207,9 +219,10 @@ kcube-markdown-viewer/
 ### 4.3 plugin.xml 확장점
 - `org.eclipse.ui.editors` — 멀티탭 에디터 등록 (`extensions="md,markdown"`)
 - `org.eclipse.ui.views` — Markdown 카테고리 및 Preview 뷰 등록
+- `org.eclipse.ui.commands`, `org.eclipse.ui.menus`, `org.eclipse.ui.handlers` — 명령과 메뉴·툴바. 표시 조건은 `org.eclipse.core.expressions.definitions` 의 `com.kcube.md.editorActive` 를 함께 쓴다
 
 ### 4.4 Java ↔ JS 연동 규칙
-- JS 진입점 (Java 에서 `browser.execute` 로 호출): `renderMarkdown(markdown, baseUri)`, `applyFont(family, sizePx)`, `applyTheme(dark, background)`, `openSearch()`, `scrollToLine(line)`, `setZoom(percent)`, `stepZoom(direction, source)`. `getTopLine()` 은 `browser.evaluate` 로 읽는다
+- JS 진입점 (Java 에서 `browser.execute` 로 호출): `renderMarkdown(markdown, baseUri)`, `applyFont(family, sizePx)`, `applyTheme(dark, background)`, `openSearch()`, `scrollToLine(line)`, `setZoom(percent)`, `stepZoom(direction, source)`, `exportHtml(token, markdown, baseUri)`. `getTopLine()` 은 `browser.evaluate` 로 읽는다
 - 뷰어 페이지 로드: `FrameworkUtil.getBundle(...).getEntry("web/viewer.html")` → `FileLocator.toFileURL()` → `browser.setUrl()`
 - 문자열 전달은 반드시 `JsUtils.toJsString()` 사용
   - `"`, `\`, `\n`, `\r`, `\u2028`, `\u2029` 이스케이프

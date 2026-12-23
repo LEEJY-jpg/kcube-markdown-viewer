@@ -141,6 +141,15 @@
 - JS reports the level to Java with `kcZoomChanged(percent)`; `PreviewZoom` stores it in the workspace preferences (`com.kcube.md/preview.zoom`) and every open preview follows.
 - On the Split tab the Eclipse font zoom shortcuts run first, so `PreviewZoomHandler` takes over those commands while the preview has focus (`activeFocusControlId` condition in `plugin.xml`).
 
+### 3.13 Export to HTML
+- Command `com.kcube.md.command.exportHtml` (File menu, toolbar, Source context menu, Markdown Preview view toolbar). It is shown only while a Markdown editor is active.
+- Writes a single HTML file, including unsaved edits. `exportHtml(token, markdown, baseUri)` in `js/export.js` renders separately and never touches the page on screen, so the result is always the same light-theme output regardless of the active tab, theme, zoom, or search.
+- JS hands the body to Java with `kcExported(token, html, title, imageUrls, imageSources, error)`. `HtmlExporter` adds the CSS (including `css/export.css`), local images as data URIs, and the KaTeX CSS and fonts when there is math. Images that cannot be read get their original `src` back, and `http(s)` images keep their URL.
+- The exported file has no scripts. Copy buttons and click handlers are removed, and headings get GitHub-style `id`s so links within the document work.
+- The body uses the operating system's default font, because the reader may not have the Eclipse font.
+- The mermaid configuration is global, so every diagram goes through the `drawMermaid()` queue one at a time to keep the export from mixing with a dark Preview.
+- There is no separate PDF output: print the exported file from a browser (`@media print` in `export.css`). Bootstrap's print rules remove background colors and append the URL after every link, so they are left out of the export.
+
 ## 4. Architecture
 
 ### 4.1 Layout
@@ -159,8 +168,8 @@ kcube-markdown-viewer/
 │   ├── icons/md.png
 │   ├── web/                                # existing JS viewer (works offline)
 │   │   ├── viewer.html
-│   │   ├── css/                            # bootstrap, highlight theme, MarkDownViewer.css, viewer.css
-│   │   ├── js/                             # markdown-it, highlight.js, gfm.js, math.js, viewer.js, search.js, zoom.js
+│   │   ├── css/                            # bootstrap, highlight theme, MarkDownViewer.css, viewer.css, export.css (exported files only)
+│   │   ├── js/                             # markdown-it, highlight.js, gfm.js, math.js, viewer.js, search.js, zoom.js, export.js
 │   │   └── katex/                          # KaTeX 0.16.11 (min js/css, woff2 fonts)
 │   └── src/com/kcube/md/
 │       ├── editor/
@@ -181,6 +190,9 @@ kcube-markdown-viewer/
 │       ├── preview/
 │       │   ├── MarkdownBrowser.java            # wrapper that loads the JS viewer and calls rendering
 │       │   └── LivePreview.java                # live refresh following an editor (view and Split)
+│       ├── export/
+│       │   ├── ExportHtmlHandler.java          # Export to HTML command (target and result dialogs)
+│       │   └── HtmlExporter.java               # adds CSS, images, and fonts and writes the HTML file
 │       └── util/
 │           ├── JsUtils.java                    # Java string → JS literal conversion
 │           ├── EditorInputs.java               # md detection, image base path
@@ -207,9 +219,10 @@ kcube-markdown-viewer/
 ### 4.3 plugin.xml extension points
 - `org.eclipse.ui.editors` — registers the multi-page editor (`extensions="md,markdown"`)
 - `org.eclipse.ui.views` — registers the Markdown category and the Preview view
+- `org.eclipse.ui.commands`, `org.eclipse.ui.menus`, `org.eclipse.ui.handlers` — commands with their menu and toolbar entries; they share the visibility condition `com.kcube.md.editorActive` from `org.eclipse.core.expressions.definitions`
 
 ### 4.4 Java ↔ JS integration rules
-- JS entry points (called from Java with `browser.execute`): `renderMarkdown(markdown, baseUri)`, `applyFont(family, sizePx)`, `applyTheme(dark, background)`, `openSearch()`, `scrollToLine(line)`, `setZoom(percent)`, `stepZoom(direction, source)`; `getTopLine()` is read with `browser.evaluate`
+- JS entry points (called from Java with `browser.execute`): `renderMarkdown(markdown, baseUri)`, `applyFont(family, sizePx)`, `applyTheme(dark, background)`, `openSearch()`, `scrollToLine(line)`, `setZoom(percent)`, `stepZoom(direction, source)`, `exportHtml(token, markdown, baseUri)`; `getTopLine()` is read with `browser.evaluate`
 - Loading the viewer page: `FrameworkUtil.getBundle(...).getEntry("web/viewer.html")` → `FileLocator.toFileURL()` → `browser.setUrl()`
 - Always use `JsUtils.toJsString()` to pass strings
   - Escape `"`, `\`, `\n`, `\r`, ` `, ` `

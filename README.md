@@ -19,6 +19,7 @@ An Eclipse plug-in that lets you edit Markdown (`.md`, `.markdown`) files and pr
 - **Code highlighting**: Syntax highlighting for code blocks, a copy button, and collapse/expand. Clicking inline code copies it. ```` ```mermaid ```` blocks are drawn as diagrams.
 - **Math**: `$...$`, `$$...$$` and ```` ```math ```` blocks are rendered with KaTeX.
 - **Images**: Images with paths relative to the md file are displayed.
+- **Export to HTML**: File > *Export to HTML...* (or the toolbar button) writes a single HTML file with the images, diagrams, and math included. Send it to people without Eclipse, or open it in a browser and print it to PDF.
 - **Fully offline**: markdown-it, highlight.js, Mermaid, KaTeX, and CSS are bundled in the plug-in. No CDN is used.
 
 ## Requirements

@@ -1,9 +1,16 @@
 package com.kcube.md.preview;
 
 import java.net.URL;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Enumeration;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeoutException;
+import java.util.function.BiPredicate;
 
 import org.eclipse.core.runtime.FileLocator;
 import org.eclipse.core.runtime.URIUtil;
@@ -14,8 +21,6 @@ import org.eclipse.swt.SWT;
 import org.eclipse.swt.SWTError;
 import org.eclipse.swt.SWTException;
 import org.eclipse.swt.browser.Browser;
-import java.util.function.BiPredicate;
-
 import org.eclipse.swt.browser.BrowserFunction;
 import org.eclipse.swt.browser.LocationEvent;
 import org.eclipse.swt.browser.LocationListener;
@@ -55,6 +60,9 @@ public class MarkdownBrowser {
 
 	/** 브라우저 컨트롤에 이 래퍼를 보관하는 데이터 키 */
 	private static final String DATA_KEY = MarkdownBrowser.class.getName();
+
+	/** HTML 내보내기를 포기하기까지의 시간(ms). 큰 다이어그램이 많은 문서도 끝날 만큼 넉넉히 둔다. */
+	private static final int EXPORT_TIMEOUT_MS = 60_000;
 
 	/** 배율을 바꾼 뒤 파일에 저장하기까지의 지연(ms) */
 	private static final int ZOOM_SAVE_MS = 1000;
@@ -127,6 +135,12 @@ public class MarkdownBrowser {
 	/** 다른 미리보기에서 배율이 바뀌면 따라 바꾸는 리스너 */
 	private final IPreferenceChangeListener _zoomListener = event -> onZoomPreferenceChange();
 
+	/** 끝나기를 기다리는 HTML 내보내기 요청 (토큰 → 결과) */
+	private final Map<String, CompletableFuture<ExportedBody>> _exports = new HashMap<>();
+
+	/** 뷰어 페이지 로딩이 끝나면 실행할 작업 */
+	private final List<Runnable> _readyTasks = new ArrayList<>();
+
 	/** 배율을 파일에 저장하는 지연 작업 */
 	private final Runnable _zoomSaveTask = PreviewZoom::save;
 
@@ -154,6 +168,9 @@ public class MarkdownBrowser {
 						scrollToLine(_pendingLine);
 						_pendingLine = -1;
 					}
+					List<Runnable> tasks = List.copyOf(_readyTasks);
+					_readyTasks.clear();
+					tasks.forEach(Runnable::run);
 				}
 			}
 		});
@@ -171,6 +188,7 @@ public class MarkdownBrowser {
 		createLinkFunction();
 		createTaskFunction();
 		createZoomFunction();
+		createExportFunction();
 		_browser.setData(DATA_KEY, this);
 		PlatformUI.getWorkbench().getService(IFocusService.class).addFocusTracker(_browser, FOCUS_ID);
 		PreviewZoom.addListener(_zoomListener);
@@ -181,8 +199,10 @@ public class MarkdownBrowser {
 			EditorsUI.getPreferenceStore().removePropertyChangeListener(_themeListener);
 			PreviewZoom.removeListener(_zoomListener);
 			PreviewZoom.save();
+			List.copyOf(_exports.values())
+					.forEach(export -> export.completeExceptionally(new IllegalStateException("The preview was closed.")));
 		});
-		if (isWindows() && !"edge".equals(_browser.getBrowserType())) {
+		if (!isSupported()) {
 			// IE 에서는 뷰어가 동작하지 않는다. _ready 가 false 로 남으므로 이후의 JS 호출은 모두 생략된다
 			if (_log.isWarnEnabled()) {
 				_log.warn("Preview is disabled because the browser engine is {}", _browser.getBrowserType());
@@ -364,6 +384,50 @@ public class MarkdownBrowser {
 	}
 
 	/**
+	 * 내보낼 본문 HTML 을 만든다. 화면에 보이는 내용은 바꾸지 않는다. 페이지가 준비되지 않았으면 준비된 뒤 시작한다.
+	 *
+	 * @param markdown Markdown 원문
+	 * @param baseUri  md 파일 폴더 URI (없으면 빈 문자열)
+	 * @return 본문. UI 스레드에서 완료되며, 실패하거나 {@value #EXPORT_TIMEOUT_MS}ms 를 넘기면 예외로 완료된다
+	 */
+	public CompletableFuture<ExportedBody> exportBody(String markdown, String baseUri) {
+		if (_browser.isDisposed() || !isSupported()) {
+			return CompletableFuture.failedFuture(new IllegalStateException("Preview is not available."));
+		}
+		String token = "kc-export-" + UUID.randomUUID();
+		CompletableFuture<ExportedBody> result = new CompletableFuture<>();
+		_exports.put(token, result);
+		Runnable timeout = () -> result.completeExceptionally(new TimeoutException("Rendering took too long."));
+		_browser.getDisplay().timerExec(EXPORT_TIMEOUT_MS, timeout);
+		result.whenComplete((body, error) -> {
+			_exports.remove(token);
+			if (!_browser.isDisposed()) {
+				_browser.getDisplay().timerExec(-1, timeout);
+			}
+		});
+		Runnable start = () -> {
+			String script = "exportHtml(" + JsUtils.toJsString(token) + "," + JsUtils.toJsString(markdown) + ","
+					+ JsUtils.toJsString(baseUri) + ");";
+			if (!_browser.execute(script)) {
+				result.completeExceptionally(new IllegalStateException("Failed to execute exportHtml script."));
+			}
+		};
+		if (_ready) {
+			start.run();
+		} else {
+			_readyTasks.add(start);
+		}
+		return result;
+	}
+
+	/**
+	 * @return 뷰어를 실행할 수 있는 엔진이면 true (Windows 에서 IE 로 만들어졌으면 false)
+	 */
+	private boolean isSupported() {
+		return !isWindows() || "edge".equals(_browser.getBrowserType());
+	}
+
+	/**
 	 * 보관 중인 Markdown 을 JS 의 renderMarkdown() 으로 전달한다.
 	 * <p>
 	 * 내용·기준 경로·글꼴·테마가 마지막 전달과 같으면 브라우저 호출을 생략한다.
@@ -523,6 +587,38 @@ public class MarkdownBrowser {
 				return null;
 			}
 		};
+	}
+
+	/**
+	 * JS 의 내보내기(export.js)가 끝나면 호출하는 kcExported(token, html, title, imageUrls, imageSources, error) 함수를
+	 * 등록한다. 결과 처리는 콜백이 끝난 뒤로 미룬다 (대화상자를 띄우면 Edge 가 교착될 수 있다).
+	 */
+	private void createExportFunction() {
+		new BrowserFunction(_browser, "kcExported") {
+			@Override
+			public Object function(Object[] arguments) {
+				CompletableFuture<ExportedBody> result = arguments.length > 5 ? _exports.get(arguments[0]) : null;
+				if (result != null) {
+					_browser.getDisplay().asyncExec(() -> {
+						if (arguments[1] instanceof String html) {
+							result.complete(new ExportedBody((String) arguments[0], html, String.valueOf(arguments[2]),
+									toStrings(arguments[3]), toStrings(arguments[4])));
+						} else {
+							result.completeExceptionally(new IllegalStateException(String.valueOf(arguments[5])));
+						}
+					});
+				}
+				return null;
+			}
+		};
+	}
+
+	/**
+	 * @param value JS 가 넘긴 문자열 배열
+	 * @return 문자열 목록 (배열이 아니면 빈 목록)
+	 */
+	private static List<String> toStrings(Object value) {
+		return value instanceof Object[] items ? Arrays.stream(items).map(String::valueOf).toList() : List.of();
 	}
 
 	/**

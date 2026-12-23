@@ -27,8 +27,71 @@
          restorable="true"/>
    </extension>
 
+   <extension point="org.eclipse.ui.commands">
+      <category
+         id="com.kcube.md.commands"
+         name="Markdown"/>
+      <command
+         categoryId="com.kcube.md.commands"
+         description="Export the Markdown document to a single HTML file"
+         id="com.kcube.md.command.exportHtml"
+         name="Export to HTML..."/>
+   </extension>
+
+   <extension point="org.eclipse.ui.commandImages">
+      <image
+         commandId="com.kcube.md.command.exportHtml"
+         icon="icons/export_html.png"/>
+   </extension>
+
+   <extension point="org.eclipse.core.expressions.definitions">
+      <definition id="com.kcube.md.editorActive">
+         <with variable="activeEditorId">
+            <equals value="com.kcube.md.editor"/>
+         </with>
+      </definition>
+   </extension>
+
+   <extension point="org.eclipse.ui.menus">
+      <menuContribution locationURI="menu:file?after=import.ext">
+         <command commandId="com.kcube.md.command.exportHtml">
+            <visibleWhen checkEnabled="false">
+               <reference definitionId="com.kcube.md.editorActive"/>
+            </visibleWhen>
+         </command>
+      </menuContribution>
+      <menuContribution locationURI="popup:#TextEditorContext?after=additions">
+         <command commandId="com.kcube.md.command.exportHtml">
+            <visibleWhen checkEnabled="false">
+               <reference definitionId="com.kcube.md.editorActive"/>
+            </visibleWhen>
+         </command>
+      </menuContribution>
+      <menuContribution locationURI="toolbar:org.eclipse.ui.main.toolbar?after=additions">
+         <toolbar
+            id="com.kcube.md.toolbar"
+            label="Markdown">
+            <command commandId="com.kcube.md.command.exportHtml">
+               <visibleWhen checkEnabled="false">
+                  <reference definitionId="com.kcube.md.editorActive"/>
+               </visibleWhen>
+            </command>
+         </toolbar>
+      </menuContribution>
+      <menuContribution locationURI="toolbar:com.kcube.md.preview?after=additions">
+         <command commandId="com.kcube.md.command.exportHtml"/>
+      </menuContribution>
+   </extension>
+
    <!-- 미리보기에 포커스가 있으면 글꼴 확대/축소 명령을 미리보기 확대/축소로 바꾼다 -->
    <extension point="org.eclipse.ui.handlers">
+      <handler
+         class="com.kcube.md.export.ExportHtmlHandler"
+         commandId="com.kcube.md.command.exportHtml">
+         <enabledWhen>
+            <reference definitionId="com.kcube.md.editorActive"/>
+         </enabledWhen>
+      </handler>
       <handler
          class="com.kcube.md.preview.PreviewZoomHandler"
          commandId="org.eclipse.ui.edit.text.zoomIn">

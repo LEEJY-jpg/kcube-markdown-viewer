@@ -203,10 +203,10 @@ function renderMarkdown(markdown, baseUri) {
 	currentBaseUri = baseUri || '';
 	sourceLineCount = (markdown || '').split('\n').length;
 	content.innerHTML = md.render(markdown || '');
-	linkCodeUrls();
-	resolveImages(baseUri);
+	linkCodeUrls(content);
+	resolveImages(content, baseUri);
 	if (typeof renderMath === 'function') {
-		renderMath(); // KaTeX 가 이미 있으면 동기로 채워 스크롤 복원 전에 높이를 확정한다
+		renderMath(content); // KaTeX 가 이미 있으면 동기로 채워 스크롤 복원 전에 높이를 확정한다
 	}
 	window.scrollTo(scrollX, scrollY);
 	if (typeof reapplySearch === 'function') {
@@ -227,6 +227,8 @@ var mermaidSeq = 0;
 var mermaidId = 0;
 /** mermaid 에 마지막으로 초기화한 테마 (없으면 빈 문자열) */
 var mermaidTheme = '';
+/** 그리기 작업을 한 번에 하나씩 실행하는 대기열. 테마가 다른 그리기(HTML 내보내기)가 끼어들어도 섞이지 않게 한다. */
+var mermaidQueue = Promise.resolve();
 /** 캐시 최대 항목 수 */
 var MERMAID_CACHE_LIMIT = 100;
 /** mermaid.min.js 로딩 Promise. 크기가 커서(약 2.5MB) mermaid 블록이 처음 나올 때만 불러온다. */
@@ -273,6 +275,56 @@ function isDarkBackground() {
 }
 
 /**
+ * mermaid 원문 하나를 SVG 로 그린다. 같은 테마·원문은 캐시를 쓴다. mermaid.min.js 를 먼저 불러와 두어야 한다.
+ * @param {string} theme mermaid 테마 (dark 또는 default)
+ * @param {string} source mermaid 원문
+ * @returns {Promise<string>} SVG 문자열. 문법 오류면 거부된다
+ */
+function drawMermaid(theme, source) {
+	var key = theme + '\n' + source;
+	var job = mermaidQueue.then(async function() {
+		if (mermaidCache[key] !== undefined) {
+			return mermaidCache[key];
+		}
+		if (theme !== mermaidTheme) {
+			mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', suppressErrorRendering: true, theme: theme });
+			mermaidTheme = theme;
+		}
+		var id = 'kc-mermaid-' + (++mermaidId);
+		var svg;
+		try {
+			svg = (await mermaid.render(id, source)).svg;
+		} catch (err) {
+			var leftover = document.getElementById('d' + id);
+			if (leftover) {
+				leftover.remove();
+			}
+			throw err;
+		}
+		if (mermaidCacheSize >= MERMAID_CACHE_LIMIT) {
+			mermaidCache = {};
+			mermaidCacheSize = 0;
+		}
+		mermaidCache[key] = svg;
+		mermaidCacheSize++;
+		return svg;
+	});
+	mermaidQueue = job.catch(function() {
+		// 오류는 호출한 쪽이 처리한다. 다음 작업은 계속 실행한다
+	});
+	return job;
+}
+
+/**
+ * 다이어그램 대신 보여 줄 오류 상자를 만든다.
+ * @param {*} err 오류
+ * @returns {string} 오류 HTML
+ */
+function mermaidErrorHtml(err) {
+	return '<div class="kc-mermaid-error">' + escapeHtml((err && err.message) || err) + '</div>';
+}
+
+/**
  * 본문의 mermaid 코드 블록을 SVG 다이어그램으로 바꾼다.
  * 캐시된 블록은 즉시(동기) 채우고, 나머지는 비동기로 그린다. 문법 오류는 해당 블록에만 표시한다.
  * @returns {Promise<void>} 모든 블록 처리가 끝나면 이행되는 Promise
@@ -289,7 +341,7 @@ async function renderMermaidBlocks() {
 			await loadMermaid();
 		} catch (err) {
 			if (seq === mermaidSeq) {
-				var message = '<div class="kc-mermaid-error">' + escapeHtml(err.message) + '</div>';
+				var message = mermaidErrorHtml(err);
 				for (var k = 0; k < blocks.length; k++) {
 					blocks[k].innerHTML = message;
 				}
@@ -301,10 +353,6 @@ async function renderMermaidBlocks() {
 		}
 	}
 	var theme = isDarkBackground() ? 'dark' : 'default';
-	if (theme !== mermaidTheme) {
-		mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', suppressErrorRendering: true, theme: theme });
-		mermaidTheme = theme;
-	}
 	mermaidLastSvg.length = blocks.length;
 
 	var pending = [];
@@ -324,24 +372,12 @@ async function renderMermaidBlocks() {
 	for (var j = 0; j < pending.length; j++) {
 		var index = pending[j];
 		var block = blocks[index];
-		var source = block.getAttribute('data-source');
-		var id = 'kc-mermaid-' + (++mermaidId);
 		var html;
 		try {
-			html = (await mermaid.render(id, source)).svg;
-			if (mermaidCacheSize >= MERMAID_CACHE_LIMIT) {
-				mermaidCache = {};
-				mermaidCacheSize = 0;
-			}
-			mermaidCache[theme + '\n' + source] = html;
-			mermaidCacheSize++;
+			html = await drawMermaid(theme, block.getAttribute('data-source'));
 			mermaidLastSvg[index] = html;
 		} catch (err) {
-			var leftover = document.getElementById('d' + id);
-			if (leftover) {
-				leftover.remove();
-			}
-			html = '<div class="kc-mermaid-error">' + escapeHtml((err && err.message) || err) + '</div>';
+			html = mermaidErrorHtml(err);
 		}
 		if (seq !== mermaidSeq) {
 			return;
@@ -352,13 +388,14 @@ async function renderMermaidBlocks() {
 
 /**
  * 상대 경로 이미지를 md 파일 기준 절대 URI 로 보정한다.
+ * @param {HTMLElement} root 렌더링 결과를 담은 요소
  * @param {string} baseUri md 파일이 있는 폴더 URI
  */
-function resolveImages(baseUri) {
+function resolveImages(root, baseUri) {
 	if (!baseUri) {
 		return;
 	}
-	var images = content.querySelectorAll('img');
+	var images = root.querySelectorAll('img');
 	for (var i = 0; i < images.length; i++) {
 		var src = images[i].getAttribute('src');
 		if (src && !/^([a-z][a-z0-9+.\-]*:|\/\/|#)/i.test(src)) {
@@ -370,9 +407,10 @@ function resolveImages(baseUri) {
 /**
  * 코드 블록과 인라인 코드 안의 http(s) 주소를 링크로 바꾼다. 주소 범위는 본문 자동 링크와 같은 linkify 로 찾는다.
  * 글자는 그대로 두므로 복사 결과는 달라지지 않는다.
+ * @param {HTMLElement} root 렌더링 결과를 담은 요소
  */
-function linkCodeUrls() {
-	var codes = content.querySelectorAll('code');
+function linkCodeUrls(root) {
+	var codes = root.querySelectorAll('code');
 	for (var i = 0; i < codes.length; i++) {
 		var text = codes[i].textContent;
 		if (!/https?:\/\//i.test(text) || codes[i].closest('a')) {
@@ -431,6 +469,21 @@ function wrapCodeLink(code, start, end, url) {
  */
 function slugify(text) {
 	return text.trim().toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu, '').replace(/\s/g, '-');
+}
+
+/**
+ * 헤딩마다 GitHub 방식의 앵커 이름을 정한다. 같은 이름이 반복되면 GitHub 처럼 -1, -2 ... 를 붙인다.
+ * @param {HTMLElement} root 렌더링 결과를 담은 요소
+ * @returns {Array<{element: HTMLElement, name: string}>} 문서 순서의 헤딩과 앵커 이름
+ */
+function headingAnchors(root) {
+	var seen = {};
+	return Array.prototype.map.call(root.querySelectorAll('h1, h2, h3, h4, h5, h6'), function(heading) {
+		var slug = slugify(heading.textContent);
+		var count = seen[slug] || 0;
+		seen[slug] = count + 1;
+		return { element: heading, name: count ? slug + '-' + count : slug };
+	});
 }
 
 /**
@@ -507,17 +560,10 @@ function scrollToAnchor(fragment) {
 	var target = name ? document.getElementById(name) : null;
 	if (!target && name) {
 		var wanted = name.toLowerCase();
-		var headings = content.querySelectorAll('h1, h2, h3, h4, h5, h6');
-		var seen = {};
-		for (var i = 0; i < headings.length && !target; i++) {
-			// 같은 slug 가 반복되면 GitHub 처럼 -1, -2 ... 를 붙인다
-			var slug = slugify(headings[i].textContent);
-			var count = seen[slug] || 0;
-			seen[slug] = count + 1;
-			if ((count ? slug + '-' + count : slug) === wanted) {
-				target = headings[i];
-			}
-		}
+		var match = headingAnchors(content).find(function(anchor) {
+			return anchor.name === wanted;
+		});
+		target = match ? match.element : null;
 	}
 	if (target) {
 		target.scrollIntoView();

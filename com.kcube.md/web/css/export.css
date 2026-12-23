@@ -1,0 +1,67 @@
+/* 내보낸 HTML 전용 스타일. 뷰어 화면에서는 쓰지 않고 HtmlExporter 가 다른 CSS 뒤에 붙인다 */
+.MarkDownViewer {
+	max-width: 980px;
+	max-height: none;
+	margin: 0 auto;
+	padding: 32px 24px;
+	overflow: visible;
+	font-size: 16px;
+	line-height: 1.6;
+	/* 받는 사람에게 Eclipse 글꼴이 없을 수 있으므로 운영체제 기본 글꼴을 쓴다 */
+	font-family: -apple-system, "Segoe UI", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+}
+.MarkDownViewer h1 { font-size: 1.8em; }
+.MarkDownViewer h2 { font-size: 1.5em; }
+.MarkDownViewer h3 { font-size: 1.25em; }
+.MarkDownViewer h4 { font-size: 1.1em; }
+.MarkDownViewer h5,
+.MarkDownViewer h6 { font-size: 1em; }
+.MarkDownViewer table { margin-bottom: 16px; }
+.MarkDownViewer pre,
+.MarkDownViewer code,
+.MarkDownViewer .inline-code {
+	font-size: 14px;
+	font-family: Menlo, Consolas, "D2Coding", monospace;
+}
+.MarkDownViewer .code-header,
+.MarkDownViewer .code-header .code-language-label {
+	font-family: inherit;
+	cursor: default;
+}
+.MarkDownViewer .inline-code {
+	cursor: text;
+}
+.MarkDownViewer .inline-code:hover {
+	background-color: #f6f8fa;
+}
+
+/* 브라우저에서 인쇄하거나 PDF 로 저장할 때 */
+@media print {
+	html,
+	body,
+	.MarkDownViewer * {
+		-webkit-print-color-adjust: exact;
+		print-color-adjust: exact;
+	}
+	.MarkDownViewer {
+		max-width: none;
+		padding: 0;
+		font-size: 11pt;
+	}
+	.MarkDownViewer pre,
+	.MarkDownViewer code,
+	.MarkDownViewer .inline-code {
+		font-size: 9.5pt;
+	}
+	.MarkDownViewer h1,
+	.MarkDownViewer h2,
+	.MarkDownViewer h3,
+	.MarkDownViewer h4 {
+		break-after: avoid;
+	}
+	.MarkDownViewer tr,
+	.MarkDownViewer img,
+	.MarkDownViewer pre.kc-mermaid {
+		break-inside: avoid;
+	}
+}
