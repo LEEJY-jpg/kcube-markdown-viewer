@@ -64,6 +64,11 @@ var md = window.markdownit({
 	highlight: highlightCode
 });
 
+// 파일 맨 앞의 front matter 를 표로 (frontmatter.js)
+if (typeof kcFrontMatter === 'function') {
+	md.use(kcFrontMatter);
+}
+
 // GitHub 확장: 작업 목록, 알림 상자, 각주 (gfm.js)
 if (typeof kcGfm === 'function') {
 	md.use(kcGfm);

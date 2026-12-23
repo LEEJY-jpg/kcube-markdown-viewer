@@ -30,11 +30,26 @@ async function exportHtml(token, markdown, baseUri) {
 			}
 		});
 		stripViewerParts(root);
-		var h1 = root.querySelector('h1');
-		window.kcExported(token, root.innerHTML, h1 ? h1.textContent.trim() : '', images.urls, images.sources, null);
+		window.kcExported(token, root.innerHTML, exportTitle(root), images.urls, images.sources, null);
 	} catch (err) {
 		window.kcExported(token, null, '', [], [], String((err && err.message) || err));
 	}
+}
+
+/**
+ * 문서 제목을 고른다. front matter 의 title 이 먼저고, 없으면 첫 h1 이다.
+ * @param {HTMLElement} root 렌더링 결과를 담은 요소
+ * @returns {string} 문서 제목 (없으면 빈 문자열)
+ */
+function exportTitle(root) {
+	var rows = root.querySelectorAll('table.kc-front-matter tr');
+	for (var i = 0; i < rows.length; i++) {
+		if (rows[i].cells[0].textContent.toLowerCase() === 'title' && rows[i].cells[1].textContent.trim()) {
+			return rows[i].cells[1].textContent.trim();
+		}
+	}
+	var h1 = root.querySelector('h1');
+	return h1 ? h1.textContent.trim() : '';
 }
 
 /**

@@ -80,7 +80,7 @@ public class MarkdownSourceViewerConfiguration extends TextSourceViewerConfigura
 	/**
 	 * @param sourceViewer 소스 뷰어
 	 * @param contentType  파티션 종류
-	 * @return 본문이면 목록을 잇는 입력 도우미, 코드·주석이면 기본 도우미
+	 * @return 본문이면 목록을 잇는 입력 도우미, 그 밖이면 기본 도우미
 	 */
 	@Override
 	public IAutoEditStrategy[] getAutoEditStrategies(ISourceViewer sourceViewer, String contentType) {
@@ -99,15 +99,16 @@ public class MarkdownSourceViewerConfiguration extends TextSourceViewerConfigura
 
 	/**
 	 * @param sourceViewer 소스 뷰어
-	 * @return 본문·펜스 코드·HTML 주석 파티션 종류
+	 * @return 본문·펜스 코드·HTML 주석·front matter 파티션 종류
 	 */
 	@Override
 	public String[] getConfiguredContentTypes(ISourceViewer sourceViewer) {
-		return new String[] { IDocument.DEFAULT_CONTENT_TYPE, MarkdownPartitions.CODE, MarkdownPartitions.COMMENT };
+		return new String[] { IDocument.DEFAULT_CONTENT_TYPE, MarkdownPartitions.CODE, MarkdownPartitions.COMMENT,
+				MarkdownPartitions.FRONT_MATTER };
 	}
 
 	/**
-	 * 파티션마다 색을 칠하는 리컨사일러를 만든다. 펜스 코드와 주석은 파티션 전체를 한 색으로 칠한다.
+	 * 파티션마다 색을 칠하는 리컨사일러를 만든다. 펜스 코드·주석·front matter 는 파티션 전체를 한 색으로 칠한다.
 	 *
 	 * @param sourceViewer 소스 뷰어
 	 * @return 프레젠테이션 리컨사일러
@@ -119,6 +120,7 @@ public class MarkdownSourceViewerConfiguration extends TextSourceViewerConfigura
 		add(reconciler, IDocument.DEFAULT_CONTENT_TYPE, new MarkdownScanner(_colors));
 		add(reconciler, MarkdownPartitions.CODE, singleToken(_colors.code));
 		add(reconciler, MarkdownPartitions.COMMENT, singleToken(_colors.comment));
+		add(reconciler, MarkdownPartitions.FRONT_MATTER, singleToken(_colors.frontMatter));
 		return reconciler;
 	}
 

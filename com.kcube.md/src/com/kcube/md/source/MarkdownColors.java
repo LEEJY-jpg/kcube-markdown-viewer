@@ -38,6 +38,9 @@ public class MarkdownColors {
 	/** HTML 주석 */
 	final Token comment = new Token(null);
 
+	/** front matter */
+	final Token frontMatter = new Token(null);
+
 	/**
 	 * @param dark 어두운 배경이면 true
 	 */
@@ -60,6 +63,7 @@ public class MarkdownColors {
 		strike.setData(new TextAttribute(null, null, TextAttribute.STRIKETHROUGH));
 		link.setData(attr(dark ? 0x58a6ff : 0x0969da, SWT.NORMAL));
 		comment.setData(attr(dark ? 0x7d8590 : 0x8a8a8a, SWT.ITALIC));
+		frontMatter.setData(attr(dark ? 0x9aa4af : 0x57606a, SWT.NORMAL));
 	}
 
 	/**

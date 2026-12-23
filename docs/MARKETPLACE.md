@@ -41,6 +41,7 @@ KCube Markdown Viewer lets you edit Markdown (`.md`, `.markdown`) files in Eclip
 - Links open in the system browser or, for local files, in Eclipse, at the linked heading or line (`other.md#heading`, `#L10`)
 - Links to missing files or headings are marked in the Preview and the Source; Ctrl/Cmd+click and completion (Ctrl+Space) for links in the Source
 - GitHub extensions: tables, strikethrough, task lists, alerts, footnotes
+- YAML front matter shown as a table
 - Code block syntax highlighting, a copy button, and collapse/expand; click inline code to copy it; Mermaid diagrams
 - Math with KaTeX (`$...$`, `$$...$$`, ```` ```math ````)
 - Images with paths relative to the md file are displayed

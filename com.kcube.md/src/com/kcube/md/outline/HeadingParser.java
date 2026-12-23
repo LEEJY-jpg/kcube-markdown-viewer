@@ -29,12 +29,18 @@ public final class HeadingParser {
 	/** Setext 밑줄 */
 	private static final Pattern SETEXT = Pattern.compile("^ {0,3}(=+|-+)[ \\t]*$");
 
+	/** 구분선 (-, *, _ 가 3개 이상) */
+	private static final Pattern RULE = Pattern.compile("^ {0,3}([-*_])[ \\t]*(?:\\1[ \\t]*){2,}$");
+
 	/** 인용·목록 안의 ATX 헤딩일 수 있는 줄 */
 	private static final Pattern NESTED_ATX = Pattern
 			.compile("^[ \\t]*(?:(?:>|[-*+](?=[ \\t])|\\d{1,9}[.)](?=[ \\t]))[ \\t]*)*#{1,6}(?:[ \\t].*)?$");
 
 	/** 문단이 아닌 블록 시작 (인용, 목록, 표) */
 	private static final Pattern NON_PARAGRAPH = Pattern.compile("^ {0,3}(?:>|[-*+][ \\t]|\\d{1,9}[.)][ \\t]|\\|)");
+
+	/** 빈 줄 없이도 앞 문단을 끝내는 줄 (인용, 내용이 있는 글머리 목록과 1번 목록) */
+	private static final Pattern INTERRUPT = Pattern.compile("^ {0,3}(?:>|(?:[-*+]|0*1[.)])[ \\t]+\\S)");
 
 	/** 인라인 링크/이미지: [텍스트](url) → 텍스트 */
 	private static final Pattern LINK = Pattern.compile("!?\\[([^\\]]*)\\]\\([^)]*\\)");
@@ -110,6 +116,11 @@ public final class HeadingParser {
 				paragraphStart = -1;
 				continue;
 			}
+			if (RULE.matcher(line).matches()) {
+				paragraphStart = -1;
+				attached = false;
+				continue;
+			}
 			Source heading = atx(line, i, false);
 			if (heading == null && NESTED_ATX.matcher(line).matches()) {
 				Block block = scanner.open(i);
@@ -123,9 +134,10 @@ public final class HeadingParser {
 				attached = false;
 				continue;
 			}
-			if (paragraphStart >= 0) {
+			if (paragraphStart >= 0 && !INTERRUPT.matcher(line).find()) {
 				paragraph.append(' ').append(line.trim());
 			} else if (NON_PARAGRAPH.matcher(line).find()) {
+				paragraphStart = -1;
 				attached = true;
 			} else if (!attached && !line.startsWith("    ") && !line.startsWith("\t")) {
 				paragraphStart = i;

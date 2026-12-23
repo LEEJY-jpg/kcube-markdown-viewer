@@ -113,6 +113,21 @@ mark.kc-hit-active {
 	list-style-type: inherit;
 }
 
+/* front matter (frontmatter.js) */
+.MarkDownViewer table.kc-front-matter {
+	margin-bottom: 16px;
+	font-size: 0.92em;
+}
+.MarkDownViewer table.kc-front-matter th {
+	text-align: left;
+	vertical-align: top;
+	white-space: nowrap;
+}
+.MarkDownViewer table.kc-front-matter td {
+	white-space: pre-wrap;
+	word-break: break-word;
+}
+
 /* 수식 (math.js + KaTeX) */
 .MarkDownViewer .kc-math-display {
 	display: block;

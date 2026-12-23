@@ -39,6 +39,9 @@ public final class BlockScanner {
 	/** 원문 줄 목록 (줄바꿈 문자 제외) */
 	private final List<String> _lines;
 
+	/** front matter 다음 줄 번호. 이 줄부터가 Markdown 본문이다 (front matter 가 없으면 0) */
+	private final int _body;
+
 	/**
 	 * 인용 또는 목록 한 겹.
 	 *
@@ -71,6 +74,7 @@ public final class BlockScanner {
 	 */
 	public BlockScanner(List<String> lines) {
 		_lines = lines;
+		_body = FrontMatter.count(lines.iterator());
 	}
 
 	/**
@@ -142,7 +146,7 @@ public final class BlockScanner {
 		int limit = indent;
 		// 덜 들여쓴 줄도 빈 줄 없이 이어지면 목록 항목의 문단일 수 있으므로, 빈 줄을 만났을 때 한도에 반영한다
 		int lazy = indent;
-		for (int i = line - 1; i >= 0 && limit > 0; i--) {
+		for (int i = line - 1; i >= _body && limit > 0; i--) {
 			View view = strip(i, containers);
 			if (view == null) {
 				return 0;
@@ -184,7 +188,7 @@ public final class BlockScanner {
 	 * @return 윗줄 문단에 이어질 수 있는 줄이면 true
 	 */
 	public boolean continuesInner(int line, List<Container> containers) {
-		for (int i = line - 1; i >= 0; i--) {
+		for (int i = line - 1; i >= _body; i--) {
 			Block above = open(i);
 			if (above.containers().size() > containers.size()) {
 				return true;
@@ -219,14 +223,14 @@ public final class BlockScanner {
 		if (!m.lookingAt() || !Character.isDigit(m.group(1).charAt(0)) || m.group(1).matches("0*1[.)]")) {
 			return false;
 		}
-		for (int i = line - 1; i >= 0 && !isBlank(i, containers); i--) {
+		for (int i = line - 1; i >= _body && !isBlank(i, containers); i--) {
 			View above = strip(i, containers);
 			Block item = enter(i, above);
 			if (item != null && above.indent() <= view.indent() && item.containers().get(0).offset() > view.indent()) {
 				return false;
 			}
 		}
-		if (line == 0 || isBlank(line - 1, containers)) {
+		if (line <= _body || isBlank(line - 1, containers)) {
 			return false;
 		}
 		View above = strip(line - 1, containers);
@@ -270,7 +274,7 @@ public final class BlockScanner {
 			return false;
 		}
 		boolean gap = false;
-		for (int i = line - 1; i >= 0; i--) {
+		for (int i = line - 1; i >= _body; i--) {
 			View above = strip(i, block.containers());
 			if (above == null) {
 				return true;
@@ -285,12 +289,15 @@ public final class BlockScanner {
 	}
 
 	/**
-	 * 문법을 해석하지 않는 블록(펜스 코드, 수식, HTML)이 이 줄에서 시작하면 끝나는 줄을 찾는다.
+	 * Markdown 으로 해석하지 않는 블록(front matter, 펜스 코드, 수식, HTML)이 이 줄에서 시작하면 끝나는 줄을 찾는다.
 	 *
 	 * @param line 줄 번호
 	 * @return 블록 다음 줄 번호. 그런 블록이 아니면 line 그대로
 	 */
 	public int skipOpaque(int line) {
+		if (line < _body) {
+			return _body;
+		}
 		String raw = _lines.get(line);
 		if (raw.indexOf("```") < 0 && raw.indexOf("~~~") < 0 && raw.indexOf("$$") < 0 && raw.indexOf('<') < 0) {
 			return line;

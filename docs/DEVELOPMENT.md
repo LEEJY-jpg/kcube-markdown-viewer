@@ -66,6 +66,10 @@
   - Blocks: `$$` … `$$` (including one-line `$$x$$`; no closing line means no math) and ```` ```math ```` code blocks.
   - `katex/katex.min.js`, `katex.min.css` and the woff2 fonts (about 590 KB) are loaded only when math first appears. After that, math is filled synchronously so heights are final before the scroll position is restored. Errors are shown in red for that formula only (`throwOnError: false`).
   - The font-forcing rule in `applyFont` excludes `.katex`, and search (`search.js`) skips math.
+- Front matter: the `js/frontmatter.js` plugin shows the YAML between `---` and `---` (or `...`) at the very top of the file as a table (`table.kc-front-matter`).
+  - It counts as front matter only if the first line that is not blank or a comment has the form `name: value`; otherwise the opening `---` stays a thematic break. Java's `util/FrontMatter` must use the same condition, because the Outline, table formatting, editing shortcuts, link checks, and Source colors all skip those lines.
+  - It is not a full YAML parser: quotes and comments are removed, simple lists are joined with commas, and `|` / `>` text is supported. Nested values are shown as written, and if the block cannot be split into properties the original text is shown.
+  - Line numbers (`data-line`) are not shifted. HTML export uses `title` from the front matter as the page title, before the first `h1`.
 - List bullets: `MarkDownViewer.css` sets every `li` to `decimal`, which numbered `ul` items too; `viewer.css` fixes it with `ul > li { list-style-type: inherit }`.
 
 ### 3.4 Preview search
@@ -101,7 +105,7 @@
 
 ### 3.8 Outline (table of contents)
 - The editor provides `MarkdownOutlinePage` through the `IContentOutlinePage` adapter, so the Outline view shows the heading tree.
-- Headings are found in Java by `HeadingParser` (ATX `#`, Setext `===`/`---`, skipping fenced code, math, and HTML blocks) and refreshed 500 ms after the document changes.
+- Headings are found in Java by `HeadingParser` (ATX `#`, Setext `===`/`---`, skipping front matter, fenced code, math, and HTML blocks) and refreshed 500 ms after the document changes.
 - Selecting a heading selects its line in the Source tab, or scrolls the Preview tab to it.
   - In the Preview, block elements carry their source line (`data-line`, 0-based, see 3.9) and `scrollToLine(line)` scrolls there.
   - `HeadingParser` line numbers must use the same basis as markdown-it token `map[0]`.
@@ -116,7 +120,8 @@
 
 ### 3.10 Source syntax colors
 - `MarkdownTextEditor` uses `MarkdownSourceViewerConfiguration`, which keeps the default text editor configuration (`TextSourceViewerConfiguration`: spell checking, hyperlinks, etc.) and only adds syntax colors (`source/` package).
-- Multi-line syntax is split by a dedicated partitioning (`__kcube_markdown_partitioning`): fenced code blocks (<code>```</code>/<code>~~~</code>, up to the end of the document when there is no closing line) and HTML comments. The partitioner is attached to the document once, in `doSetInput`.
+- Multi-line syntax is split by a dedicated partitioning (`__kcube_markdown_partitioning`): fenced code blocks (<code>```</code>/<code>~~~</code>, up to the end of the document when there is no closing line), HTML comments, and front matter. The partitioner is attached to the document once, in `doSetInput`.
+  - Eclipse's `FastPartitioner` rescans only from the edited line, so it cannot notice that typing the closing `---` turns the lines above into front matter. `MarkdownPartitioner` compares the result after each edit and splits the whole document again only when they differ.
 - The body partition is colored by `MarkdownScanner`; rule order is priority.
   - Line start: ATX headings (whole line), thematic breaks and setext underlines, block quotes (whole line), list markers (marker only).
   - Inline (must close on the same line; ignored when the opening marker is followed by, or the closing marker preceded by, a space): backslash escapes, `code`, links/images/references, `<http…>`, `**bold**`/`__bold__`, `~~strike~~`, `*italic*`. `_italic_` is not matched because it misfires on snake_case.
@@ -194,7 +199,7 @@ kcube-markdown-viewer/
 │   ├── web/                                # existing JS viewer (works offline)
 │   │   ├── viewer.html
 │   │   ├── css/                            # bootstrap, highlight theme, MarkDownViewer.css, viewer.css, export.css (exported files only)
-│   │   ├── js/                             # markdown-it, highlight.js, gfm.js, math.js, viewer.js, search.js, zoom.js, export.js
+│   │   ├── js/                             # markdown-it, highlight.js, frontmatter.js, gfm.js, math.js, viewer.js, search.js, zoom.js, export.js
 │   │   └── katex/                          # KaTeX 0.16.11 (min js/css, woff2 fonts)
 │   └── src/com/kcube/md/
 │       ├── editor/
@@ -208,10 +213,11 @@ kcube-markdown-viewer/
 │       │   └── MarkdownOutlinePage.java        # Outline view page
 │       ├── source/
 │       │   ├── MarkdownSourceViewerConfiguration.java  # Source syntax color configuration
-│       │   ├── MarkdownPartitions.java         # fenced code / comment partitioning
+│       │   ├── MarkdownPartitions.java         # fenced code / comment / front matter partitioning
+│       │   ├── MarkdownPartitioner.java        # splits again when front matter appears or ends
 │       │   ├── MarkdownScanner.java            # body syntax token scanner
 │       │   ├── MarkdownColors.java             # light/dark color tokens
-│       │   └── *Rule.java, ScannerUtil.java    # fence, line-start, link, inline, escape rules
+│       │   └── *Rule.java, ScannerUtil.java    # front matter, fence, line-start, link, inline, escape rules
 │       ├── preview/
 │       │   ├── MarkdownBrowser.java            # wrapper that loads the JS viewer and calls rendering
 │       │   ├── PreviewLinks.java               # opens and checks links clicked or shown in the Preview
@@ -238,6 +244,7 @@ kcube-markdown-viewer/
 │       │   └── HtmlExporter.java               # adds CSS, images, and fonts and writes the HTML file
 │       └── util/
 │           ├── BlockScanner.java               # quotes, lists, and code blocks (tables, headings, links)
+│           ├── FrontMatter.java                # finds the front matter
 │           ├── JsUtils.java                    # Java string → JS literal conversion
 │           ├── EditorInputs.java               # md detection, image base path
 │           ├── SourceScroll.java               # Source top line read/write (scroll sync)

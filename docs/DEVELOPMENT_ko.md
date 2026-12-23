@@ -66,6 +66,10 @@
   - 블록 `$$` … `$$` (한 줄 `$$x$$` 포함, 닫는 줄이 없으면 수식 아님)와 ```` ```math ```` 코드 블록.
   - `katex/katex.min.js`·`katex.min.css`·woff2 글꼴(약 590KB)은 수식이 처음 나올 때만 불러온다. 불러온 뒤에는 동기로 채워 스크롤 복원 전에 높이가 확정된다. 오류는 KaTeX 가 그 수식만 빨갛게 표시한다(`throwOnError: false`).
   - `applyFont` 의 글꼴 강제 규칙은 `.katex` 안을 제외하고, 검색(`search.js`)도 수식 안은 건너뛴다.
+- front matter: `js/frontmatter.js` 플러그인이 파일 맨 앞의 `---` 와 `---`(또는 `...`) 사이 YAML 을 표(`table.kc-front-matter`)로 보여 준다.
+  - 빈 줄과 주석을 뺀 첫 줄이 `이름: 값` 꼴일 때만 front matter 로 보고, 아니면 여는 `---` 는 그대로 구분선이다. Outline, 표 정렬, 편집 단축키, 링크 확인, Source 색이 모두 이 줄들을 건너뛰므로 Java 의 `util/FrontMatter` 와 조건이 같아야 한다.
+  - YAML 전체를 해석하지는 않는다. 따옴표와 주석을 빼고, 간단한 목록은 쉼표로 잇고, `|` / `>` 글을 지원한다. 중첩된 값은 쓴 그대로, 항목으로 나눌 수 없으면 원문 그대로 보여 준다.
+  - 줄 번호(`data-line`)는 밀리지 않는다. HTML 내보내기는 front matter 의 `title` 을 첫 `h1` 보다 먼저 페이지 제목으로 쓴다.
 - 목록 글머리: `MarkDownViewer.css` 가 모든 `li` 를 `decimal` 로 만들어 `ul` 에도 번호가 붙던 것을 `viewer.css` 에서 `ul > li { list-style-type: inherit }` 로 바로잡았다.
 
 ### 3.4 Preview 검색
@@ -101,7 +105,7 @@
 
 ### 3.8 Outline (목차)
 - 에디터가 `IContentOutlinePage` 어댑터로 `MarkdownOutlinePage` 를 제공해 Outline 뷰에 헤딩 트리를 보여 준다.
-- 헤딩은 Java `HeadingParser` 가 찾는다 (ATX `#`, Setext `===`/`---`, 펜스 코드·수식·HTML 블록 안은 제외). 문서가 바뀌면 500ms 뒤 갱신한다.
+- 헤딩은 Java `HeadingParser` 가 찾는다 (ATX `#`, Setext `===`/`---`, front matter 와 펜스 코드·수식·HTML 블록 안은 제외). 문서가 바뀌면 500ms 뒤 갱신한다.
 - 헤딩을 고르면 Source 탭에서는 그 줄을 선택하고, Preview 탭에서는 그 헤딩으로 스크롤한다.
   - Preview 는 블록 요소에 붙은 원본 줄 번호(`data-line`, 0 부터, 3.9 참고)를 보고 `scrollToLine(line)` 이 그 줄로 스크롤한다.
   - `HeadingParser` 의 줄 번호는 markdown-it 토큰 `map[0]` 과 같은 기준이어야 한다.
@@ -116,7 +120,8 @@
 
 ### 3.10 Source 문법 색
 - `MarkdownTextEditor` 가 기본 텍스트 에디터 설정(`TextSourceViewerConfiguration`: 맞춤법 검사, 하이퍼링크 등)에 문법 색만 더한 `MarkdownSourceViewerConfiguration` 을 쓴다 (`source/` 패키지).
-- 여러 줄 문법은 전용 파티셔닝(`__kcube_markdown_partitioning`)으로 나눈다: 펜스 코드 블록(<code>```</code>/<code>~~~</code>, 닫는 줄이 없으면 문서 끝까지)과 HTML 주석. 파티셔너는 `doSetInput` 에서 문서에 한 번만 붙인다.
+- 여러 줄 문법은 전용 파티셔닝(`__kcube_markdown_partitioning`)으로 나눈다: 펜스 코드 블록(<code>```</code>/<code>~~~</code>, 닫는 줄이 없으면 문서 끝까지), HTML 주석, front matter. 파티셔너는 `doSetInput` 에서 문서에 한 번만 붙인다.
+  - Eclipse 의 `FastPartitioner` 는 고친 줄부터만 다시 검사하므로, 닫는 `---` 를 입력해 위쪽 줄이 front matter 가 된 것을 알지 못한다. `MarkdownPartitioner` 가 고칠 때마다 결과를 비교해 다를 때만 문서 전체를 다시 나눈다.
 - 본문 파티션은 `MarkdownScanner` 가 칠한다. 규칙 순서가 우선순위다.
   - 줄머리: ATX 헤딩(줄 전체), 구분선·Setext 밑줄, 인용(줄 전체), 목록 기호(기호만).
   - 인라인 (같은 줄 안에서 닫혀야 함, 여는 기호 뒤·닫는 기호 앞이 공백이면 무시): 역슬래시 이스케이프, `코드`, 링크·이미지·참조, `<http…>`, `**굵게**`/`__굵게__`, `~~취소선~~`, `*기울임*`. `_기울임_` 은 snake_case 오인 때문에 잡지 않는다.
@@ -194,7 +199,7 @@ kcube-markdown-viewer/
 │   ├── web/                                # 기존 JS 뷰어 (오프라인 동작)
 │   │   ├── viewer.html
 │   │   ├── css/                            # bootstrap, highlight 테마, MarkDownViewer.css, viewer.css, export.css(내보낸 파일 전용)
-│   │   ├── js/                             # markdown-it, highlight.js, gfm.js, math.js, viewer.js, search.js, zoom.js, export.js
+│   │   ├── js/                             # markdown-it, highlight.js, frontmatter.js, gfm.js, math.js, viewer.js, search.js, zoom.js, export.js
 │   │   └── katex/                          # KaTeX 0.16.11 (min js/css, woff2 글꼴)
 │   └── src/com/kcube/md/
 │       ├── editor/
@@ -208,10 +213,11 @@ kcube-markdown-viewer/
 │       │   └── MarkdownOutlinePage.java        # Outline 뷰 페이지
 │       ├── source/
 │       │   ├── MarkdownSourceViewerConfiguration.java  # Source 문법 색 설정
-│       │   ├── MarkdownPartitions.java         # 펜스 코드·주석 파티셔닝
+│       │   ├── MarkdownPartitions.java         # 펜스 코드·주석·front matter 파티셔닝
+│       │   ├── MarkdownPartitioner.java        # front matter 가 생기거나 없어지면 다시 나눔
 │       │   ├── MarkdownScanner.java            # 본문 문법 토큰 스캐너
 │       │   ├── MarkdownColors.java             # 밝은/어두운 색 토큰
-│       │   └── *Rule.java, ScannerUtil.java    # 펜스·줄머리·링크·인라인·이스케이프 규칙
+│       │   └── *Rule.java, ScannerUtil.java    # front matter·펜스·줄머리·링크·인라인·이스케이프 규칙
 │       ├── preview/
 │       │   ├── MarkdownBrowser.java            # JS 뷰어 로드 + 렌더링 호출 래퍼
 │       │   ├── PreviewLinks.java               # Preview 링크 열기·확인
@@ -238,6 +244,7 @@ kcube-markdown-viewer/
 │       │   └── HtmlExporter.java               # 본문에 CSS·이미지·글꼴을 넣어 HTML 파일로 저장
 │       └── util/
 │           ├── BlockScanner.java               # 인용·목록·코드 블록 해석 (표·헤딩·링크 공용)
+│           ├── FrontMatter.java                # front matter 찾기
 │           ├── JsUtils.java                    # Java 문자열 → JS 리터럴 변환
 │           ├── EditorInputs.java               # md 판별, 이미지 기준 경로
 │           ├── SourceScroll.java               # Source 맨 위 줄 읽기/쓰기 (스크롤 동기화)
