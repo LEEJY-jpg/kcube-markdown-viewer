@@ -57,6 +57,7 @@ open -a Eclipse --args -clean
 - Open the live preview view via Window > Show View > Other… > **Markdown** > Markdown Preview.
 - In Preview, press Ctrl/Cmd+F to open the search bar (case-insensitive; Enter / Shift+Enter to move, Esc to close).
 - In Preview, press Ctrl/Cmd with `+` / `-` or the mouse wheel to zoom, and Ctrl/Cmd+0 to reset.
+- Press Ctrl/Cmd+Shift+F in Source to align the columns of the table at the cursor. For tables with Korean text to line up on screen, use a monospaced font whose Korean characters are exactly two columns wide, such as D2Coding.
 - Use File > *Export to HTML...* to write a single HTML file that includes images and diagrams. For a PDF, open that file in a browser and print it.
 
 ## Troubleshooting

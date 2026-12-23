@@ -150,6 +150,14 @@
 - The mermaid configuration is global, so every diagram goes through the `drawMermaid()` queue one at a time to keep the export from mixing with a dark Preview.
 - There is no separate PDF output: print the exported file from a browser (`@media print` in `export.css`). Bootstrap's print rules remove background colors and append the URL after every link, so they are left out of the export.
 
+### 3.14 Table formatting (Source)
+- Command `com.kcube.md.command.formatTable` (Ctrl/Cmd+Shift+F, Markdown menu, toolbar, Source context menu). It is enabled only while the editor on the Source or Split tab has the focus.
+- Aligns the table at the cursor, or every table the selection touches. It never runs on save, to keep Git diffs clean, and a single undo restores the original.
+- `TableFormatter` changes only spaces and the number of `-` in the delimiter row. It finds tables and splits cells with the same rules as markdown-it, so the Preview stays the same. For example, `|` inside inline code still splits a cell, and only `\|` is a literal.
+- `BlockScanner` peels off quotes and lists one level at a time to find tables inside them, and skips fenced code, math, and HTML blocks. Ambiguous tables that could turn into another block when edited (such as one starting with `- a | b` and no leading `|`) and tables inside footnotes are left alone.
+- `TextWidth` counts Korean, Chinese, and emoji as two columns and combining characters as zero. The table looks straight on screen only with a font whose Korean characters are exactly two columns wide (such as D2Coding).
+- Editing shortcuts are bound to `com.kcube.md.sourceScope`, a child of the standard text editor scope, so they do not clash with other editors.
+
 ## 4. Architecture
 
 ### 4.1 Layout
@@ -190,6 +198,12 @@ kcube-markdown-viewer/
 │       ├── preview/
 │       │   ├── MarkdownBrowser.java            # wrapper that loads the JS viewer and calls rendering
 │       │   └── LivePreview.java                # live refresh following an editor (view and Split)
+│       ├── edit/
+│       │   ├── FormatTableHandler.java         # Format Table command
+│       │   ├── TableFormatter.java             # finds tables and aligns the columns
+│       │   ├── BlockScanner.java               # quotes, lists, and code blocks
+│       │   ├── TextWidth.java                  # character width (Korean = 2)
+│       │   └── SourceEdits.java                # shared by editing commands (single undo, status line)
 │       ├── export/
 │       │   ├── ExportHtmlHandler.java          # Export to HTML command (target and result dialogs)
 │       │   └── HtmlExporter.java               # adds CSS, images, and fonts and writes the HTML file
@@ -219,7 +233,7 @@ kcube-markdown-viewer/
 ### 4.3 plugin.xml extension points
 - `org.eclipse.ui.editors` — registers the multi-page editor (`extensions="md,markdown"`)
 - `org.eclipse.ui.views` — registers the Markdown category and the Preview view
-- `org.eclipse.ui.commands`, `org.eclipse.ui.menus`, `org.eclipse.ui.handlers` — commands with their menu and toolbar entries; they share the visibility condition `com.kcube.md.editorActive` from `org.eclipse.core.expressions.definitions`
+- `org.eclipse.ui.commands`, `org.eclipse.ui.menus`, `org.eclipse.ui.handlers` — commands with their menu and toolbar entries. Source editing commands add shortcuts with `org.eclipse.ui.contexts` and `org.eclipse.ui.bindings`; they share the visibility condition `com.kcube.md.editorActive` from `org.eclipse.core.expressions.definitions`
 
 ### 4.4 Java ↔ JS integration rules
 - JS entry points (called from Java with `browser.execute`): `renderMarkdown(markdown, baseUri)`, `applyFont(family, sizePx)`, `applyTheme(dark, background)`, `openSearch()`, `scrollToLine(line)`, `setZoom(percent)`, `stepZoom(direction, source)`, `exportHtml(token, markdown, baseUri)`; `getTopLine()` is read with `browser.evaluate`

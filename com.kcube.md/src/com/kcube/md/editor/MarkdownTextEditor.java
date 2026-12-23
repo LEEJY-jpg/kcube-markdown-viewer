@@ -26,6 +26,9 @@ import com.kcube.md.util.EditorTheme;
  */
 public class MarkdownTextEditor extends TextEditor {
 
+	/** Source 편집 단축키가 동작하는 키 바인딩 범위 (plugin.xml 에 정의, 기본 텍스트 에디터 범위의 하위) */
+	private static final String KEY_SCOPE = "com.kcube.md.sourceScope";
+
 	/**
 	 * 문법 색 토큰. 생성자 안에서 호출되는 {@link #initializeEditor()} 가 채우므로 필드 초기값을 두지 않는다
 	 * (초기값을 두면 생성자가 끝난 뒤 덮어쓴다).
@@ -50,6 +53,14 @@ public class MarkdownTextEditor extends TextEditor {
 		Display display = Display.getCurrent() != null ? Display.getCurrent() : Display.getDefault();
 		_colors = new MarkdownColors(EditorTheme.isDark(display));
 		setSourceViewerConfiguration(new MarkdownSourceViewerConfiguration(getPreferenceStore(), _colors));
+	}
+
+	/**
+	 * 기본 텍스트 에디터 단축키에 Markdown 편집 단축키를 더한다.
+	 */
+	@Override
+	protected void initializeKeyBindingScopes() {
+		setKeyBindingScopes(new String[] { KEY_SCOPE });
 	}
 
 	/**

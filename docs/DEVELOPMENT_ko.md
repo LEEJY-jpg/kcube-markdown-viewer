@@ -150,6 +150,14 @@
 - mermaid 는 설정이 전역이라, 다크 테마 Preview 와 섞이지 않도록 모든 그리기를 `drawMermaid()` 대기열로 하나씩 처리한다.
 - PDF 는 따로 만들지 않는다. 내보낸 파일을 브라우저에서 인쇄하면 된다 (`export.css` 의 `@media print`). 부트스트랩의 인쇄 규칙은 배경색을 지우고 링크마다 주소를 덧붙이므로 내보낼 때 뺀다.
 
+### 3.14 표 정렬 (Source)
+- 명령 `com.kcube.md.command.formatTable` (Ctrl/Cmd+Shift+F, Markdown 메뉴, 툴바, Source 우클릭). Source·Split 탭의 에디터에 포커스가 있을 때만 켜진다.
+- 커서가 있는 표, 선택 영역이 있으면 걸친 표를 모두 맞춘다. Git 비교가 지저분해지지 않도록 저장할 때 자동으로 하지는 않는다. 실행 취소 한 번으로 되돌아간다.
+- `TableFormatter` 는 공백과 구분 줄의 `-` 개수만 바꾼다. 표를 찾고 칸을 나누는 규칙이 markdown-it 과 같아서 Preview 결과는 그대로다. 예를 들어 인라인 코드 안의 `|` 도 칸을 나누고 `\|` 만 글자로 본다.
+- `BlockScanner` 가 인용·목록을 한 겹씩 벗겨 그 안의 표도 찾고, 펜스 코드·수식·HTML 블록 안은 건너뛴다. 고치면 다른 블록으로 바뀔 수 있는 애매한 표(예: `|` 없이 `- a | b` 로 시작)와 각주 안의 표는 건드리지 않는다.
+- `TextWidth` 는 한글·한자·이모지를 2칸, 결합 문자를 0칸으로 센다. 화면에서 반듯하게 보이려면 한글 폭이 정확히 2칸인 글꼴(D2Coding 등)이 필요하다.
+- 편집 단축키는 `com.kcube.md.sourceScope` (기본 텍스트 에디터 범위의 하위) 에 묶어 다른 에디터의 단축키와 겹치지 않는다.
+
 ## 4. 아키텍처
 
 ### 4.1 구성
@@ -190,6 +198,12 @@ kcube-markdown-viewer/
 │       ├── preview/
 │       │   ├── MarkdownBrowser.java            # JS 뷰어 로드 + 렌더링 호출 래퍼
 │       │   └── LivePreview.java                # 에디터 추적 실시간 갱신 (뷰·Split 공용)
+│       ├── edit/
+│       │   ├── FormatTableHandler.java         # 표 정렬 명령
+│       │   ├── TableFormatter.java             # 표 찾기, 열 너비 맞추기
+│       │   ├── BlockScanner.java               # 인용·목록·코드 블록 해석
+│       │   ├── TextWidth.java                  # 글자 폭 (한글 2칸)
+│       │   └── SourceEdits.java                # 편집 명령 공용 (한 번에 되돌리기, 상태 줄)
 │       ├── export/
 │       │   ├── ExportHtmlHandler.java          # HTML 내보내기 명령 (저장 위치·결과 대화상자)
 │       │   └── HtmlExporter.java               # 본문에 CSS·이미지·글꼴을 넣어 HTML 파일로 저장
@@ -219,7 +233,7 @@ kcube-markdown-viewer/
 ### 4.3 plugin.xml 확장점
 - `org.eclipse.ui.editors` — 멀티탭 에디터 등록 (`extensions="md,markdown"`)
 - `org.eclipse.ui.views` — Markdown 카테고리 및 Preview 뷰 등록
-- `org.eclipse.ui.commands`, `org.eclipse.ui.menus`, `org.eclipse.ui.handlers` — 명령과 메뉴·툴바. 표시 조건은 `org.eclipse.core.expressions.definitions` 의 `com.kcube.md.editorActive` 를 함께 쓴다
+- `org.eclipse.ui.commands`, `org.eclipse.ui.menus`, `org.eclipse.ui.handlers` — 명령과 메뉴·툴바. Source 편집 명령은 `org.eclipse.ui.contexts`, `org.eclipse.ui.bindings` 로 단축키를 더한다. 표시 조건은 `org.eclipse.core.expressions.definitions` 의 `com.kcube.md.editorActive` 를 함께 쓴다
 
 ### 4.4 Java ↔ JS 연동 규칙
 - JS 진입점 (Java 에서 `browser.execute` 로 호출): `renderMarkdown(markdown, baseUri)`, `applyFont(family, sizePx)`, `applyTheme(dark, background)`, `openSearch()`, `scrollToLine(line)`, `setZoom(percent)`, `stepZoom(direction, source)`, `exportHtml(token, markdown, baseUri)`. `getTopLine()` 은 `browser.evaluate` 로 읽는다

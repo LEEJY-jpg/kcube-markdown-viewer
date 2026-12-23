@@ -36,18 +36,50 @@
          description="Export the Markdown document to a single HTML file"
          id="com.kcube.md.command.exportHtml"
          name="Export to HTML..."/>
+      <command
+         categoryId="com.kcube.md.commands"
+         description="Align the columns of the Markdown table at the cursor, or of all tables in the selection"
+         id="com.kcube.md.command.formatTable"
+         name="Format Table"/>
+   </extension>
+
+   <!-- Source 편집 단축키는 이 범위에서만 동작해 다른 에디터의 단축키와 겹치지 않는다 -->
+   <extension point="org.eclipse.ui.contexts">
+      <context
+         description="Editing Markdown source"
+         id="com.kcube.md.sourceScope"
+         name="Editing Markdown Source"
+         parentId="org.eclipse.ui.textEditorScope"/>
+   </extension>
+
+   <extension point="org.eclipse.ui.bindings">
+      <key
+         commandId="com.kcube.md.command.formatTable"
+         contextId="com.kcube.md.sourceScope"
+         schemeId="org.eclipse.ui.defaultAcceleratorConfiguration"
+         sequence="M1+M2+F"/>
    </extension>
 
    <extension point="org.eclipse.ui.commandImages">
       <image
          commandId="com.kcube.md.command.exportHtml"
          icon="icons/export_html.png"/>
+      <image
+         commandId="com.kcube.md.command.formatTable"
+         icon="icons/format_table.png"/>
    </extension>
 
    <extension point="org.eclipse.core.expressions.definitions">
       <definition id="com.kcube.md.editorActive">
          <with variable="activeEditorId">
             <equals value="com.kcube.md.editor"/>
+         </with>
+      </definition>
+      <definition id="com.kcube.md.sourceActive">
+         <with variable="activeContexts">
+            <iterate ifEmpty="false" operator="or">
+               <equals value="com.kcube.md.sourceScope"/>
+            </iterate>
          </with>
       </definition>
    </extension>
@@ -60,7 +92,26 @@
             </visibleWhen>
          </command>
       </menuContribution>
+      <menuContribution locationURI="menu:org.eclipse.ui.main.menu?after=navigate">
+         <menu
+            id="com.kcube.md.menu"
+            label="Markdown">
+            <visibleWhen checkEnabled="false">
+               <reference definitionId="com.kcube.md.editorActive"/>
+            </visibleWhen>
+            <command commandId="com.kcube.md.command.formatTable"/>
+            <separator
+               name="export"
+               visible="true"/>
+            <command commandId="com.kcube.md.command.exportHtml"/>
+         </menu>
+      </menuContribution>
       <menuContribution locationURI="popup:#TextEditorContext?after=additions">
+         <command commandId="com.kcube.md.command.formatTable">
+            <visibleWhen checkEnabled="false">
+               <reference definitionId="com.kcube.md.editorActive"/>
+            </visibleWhen>
+         </command>
          <command commandId="com.kcube.md.command.exportHtml">
             <visibleWhen checkEnabled="false">
                <reference definitionId="com.kcube.md.editorActive"/>
@@ -71,6 +122,11 @@
          <toolbar
             id="com.kcube.md.toolbar"
             label="Markdown">
+            <command commandId="com.kcube.md.command.formatTable">
+               <visibleWhen checkEnabled="false">
+                  <reference definitionId="com.kcube.md.editorActive"/>
+               </visibleWhen>
+            </command>
             <command commandId="com.kcube.md.command.exportHtml">
                <visibleWhen checkEnabled="false">
                   <reference definitionId="com.kcube.md.editorActive"/>
@@ -91,6 +147,13 @@
          <enabledWhen>
             <reference definitionId="com.kcube.md.editorActive"/>
          </enabledWhen>
+      </handler>
+      <handler
+         class="com.kcube.md.edit.FormatTableHandler"
+         commandId="com.kcube.md.command.formatTable">
+         <activeWhen>
+            <reference definitionId="com.kcube.md.sourceActive"/>
+         </activeWhen>
       </handler>
       <handler
          class="com.kcube.md.preview.PreviewZoomHandler"
