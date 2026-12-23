@@ -58,6 +58,7 @@ open -a Eclipse --args -clean
 - Preview 에서 Ctrl/Cmd+F 로 검색바를 연다 (대소문자 구분 없음, Enter/Shift+Enter 로 이동, Esc 로 닫기).
 - Preview 에서 Ctrl/Cmd 와 `+` / `-` 또는 마우스 휠로 확대/축소하고, Ctrl/Cmd+0 으로 되돌린다.
 - Source 에서 Ctrl/Cmd+클릭으로 링크를 따라가고, `(...)` 안에서 Ctrl+Space 로 파일 이름과 헤딩을 자동 완성한다. 없는 파일이나 헤딩을 가리키는 링크는 경고로 표시된다.
+- Source 에서 Ctrl/Cmd+B 는 굵게, Ctrl/Cmd+I 는 기울임, Ctrl/Cmd+Alt+K 는 링크이고, 목록에서 Enter 를 누르면 다음 항목이 이어진다. Markdown 에디터 안에서는 Ctrl/Cmd+B 가 Eclipse 의 *Build All* 대신 동작한다. 단축키는 Preferences > General > Keys 의 *Markdown* 항목에서 바꾼다.
 - Source 에서 Ctrl/Cmd+Shift+F 를 누르면 커서가 있는 표의 열 너비를 맞춘다. 한글이 든 표까지 반듯하게 보이려면 D2Coding 처럼 한글 폭이 영문의 2배인 고정폭 글꼴을 쓴다.
 - File > *Export to HTML...* 로 이미지·다이어그램까지 담은 HTML 파일 하나로 내보낸다. PDF 가 필요하면 그 파일을 브라우저에서 열어 인쇄한다.
 

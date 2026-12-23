@@ -3,6 +3,7 @@ package com.kcube.md.source;
 import java.util.Arrays;
 
 import org.eclipse.jface.preference.IPreferenceStore;
+import org.eclipse.jface.text.IAutoEditStrategy;
 import org.eclipse.jface.text.IDocument;
 import org.eclipse.jface.text.contentassist.ContentAssistant;
 import org.eclipse.jface.text.contentassist.IContentAssistant;
@@ -17,6 +18,7 @@ import org.eclipse.jface.text.source.ISourceViewer;
 import org.eclipse.ui.editors.text.TextSourceViewerConfiguration;
 import org.eclipse.ui.texteditor.ITextEditor;
 
+import com.kcube.md.edit.ListContinuation;
 import com.kcube.md.link.LinkCompletion;
 import com.kcube.md.link.MarkdownLinkDetector;
 
@@ -73,6 +75,17 @@ public class MarkdownSourceViewerConfiguration extends TextSourceViewerConfigura
 		assistant.enableAutoActivation(true);
 		assistant.setAutoActivationDelay(ASSIST_DELAY_MS);
 		return assistant;
+	}
+
+	/**
+	 * @param sourceViewer 소스 뷰어
+	 * @param contentType  파티션 종류
+	 * @return 본문이면 목록을 잇는 입력 도우미, 코드·주석이면 기본 도우미
+	 */
+	@Override
+	public IAutoEditStrategy[] getAutoEditStrategies(ISourceViewer sourceViewer, String contentType) {
+		return IDocument.DEFAULT_CONTENT_TYPE.equals(contentType) ? new IAutoEditStrategy[] { new ListContinuation() }
+				: super.getAutoEditStrategies(sourceViewer, contentType);
 	}
 
 	/**

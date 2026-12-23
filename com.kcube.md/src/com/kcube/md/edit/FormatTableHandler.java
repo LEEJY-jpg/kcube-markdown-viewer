@@ -1,6 +1,5 @@
 package com.kcube.md.edit;
 
-import java.util.ArrayList;
 import java.util.List;
 
 import org.eclipse.core.commands.AbstractHandler;
@@ -56,11 +55,7 @@ public class FormatTableHandler extends AbstractHandler {
 			throws BadLocationException {
 		int first = document.getLineOfOffset(selection.getOffset());
 		int last = document.getLineOfOffset(selection.getOffset() + selection.getLength());
-		List<String> lines = new ArrayList<>();
-		for (int i = 0; i < document.getNumberOfLines(); i++) {
-			IRegion region = document.getLineInformation(i);
-			lines.add(document.get(region.getOffset(), region.getLength()));
-		}
+		List<String> lines = SourceLines.of(document);
 		List<Table> tables = TableFormatter.format(lines);
 		tables.removeIf(table -> table.last() < first || table.first() > last);
 		if (tables.isEmpty()) {

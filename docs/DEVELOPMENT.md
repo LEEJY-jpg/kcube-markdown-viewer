@@ -167,6 +167,14 @@
 - Source editing: `MarkdownLinkDetector` (Ctrl/Cmd+click) and `LinkCompletion` (Ctrl+Space, or typing `(`, `/`, `#` inside a link). Completed paths are percent-encoded when needed; hidden files are not listed, and image links list only folders and images.
 - `LinkScanner` finds links with the same rules as markdown-it for ordinary documents. Known differences: doubly nested parentheses in an address and inline code spanning several lines.
 
+### 3.16 Editing shortcuts (Source)
+- Commands `com.kcube.md.command.bold` (Ctrl/Cmd+B), `.italic` (Ctrl/Cmd+I) and `.link` (Ctrl/Cmd+Alt+K), also in the Markdown menu. Ctrl/Cmd+B hides *Build All* while a Markdown Source has the focus. Ctrl/Cmd+K is left alone because it is Eclipse's *Find Next* and has no other default key.
+- `EmphasisHandler` works on the selection, or on the word at the cursor. Emphasis cannot cross paragraphs or table cells, so each line (each cell in a table) is wrapped separately, without the list, quote, and heading markers. If every part already has the emphasis it is removed; otherwise it is added to the parts that lack it.
+- With the cursor at the end of the emphasized text, the command moves the cursor past the closing mark, so typing can go on.
+- `InlineText` pairs `*` and `_` with the CommonMark rules and never splits inline code, math, or a link address. When CommonMark does not recognize the result (for example `**예(보기)**는`, where a letter follows the closing mark after punctuation), the status line says so.
+- `LinkHandler` puts the cursor in the address, or in the text when a web address was selected. Inside an existing link it selects the address.
+- `ListContinuation` is the auto-edit strategy for Enter. It continues bullets, numbers, check boxes, and quotes; on an empty item it removes the marker, or goes back to the outer list. Following numbers are not renumbered, to keep Git diffs small, and a list that uses `1.` for every item keeps doing so. It does nothing in code, math, and HTML blocks.
+
 ## 4. Architecture
 
 ### 4.1 Layout
@@ -220,6 +228,10 @@ kcube-markdown-viewer/
 │       │   ├── FormatTableHandler.java         # Format Table command
 │       │   ├── TableFormatter.java             # finds tables and aligns the columns
 │       │   ├── TextWidth.java                  # character width (Korean = 2)
+│       │   ├── EmphasisHandler.java, LinkHandler.java  # Bold, Italic, Insert Link commands
+│       │   ├── InlineEdits.java, InlineText.java   # emphasis and link rules within a line
+│       │   ├── ListContinuation.java           # Enter in lists and quotes
+│       │   ├── SourceLines.java                # editable text of a line (no markers or code)
 │       │   └── SourceEdits.java                # shared by editing commands (single undo, status line)
 │       ├── export/
 │       │   ├── ExportHtmlHandler.java          # Export to HTML command (target and result dialogs)

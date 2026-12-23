@@ -20,6 +20,9 @@ public final class BlockScanner {
 	/** 목록 표식 (-, *, +, 1., 1)). 뒤에 공백이나 줄 끝이 와야 한다 */
 	private static final Pattern MARKER = Pattern.compile("([-*+]|\\d{1,9}[.)])(?=[ \\t]|$)");
 
+	/** 헤딩. 문단이 아니므로 바로 뒤에서 목록이 시작될 수 있다 */
+	private static final Pattern HEADING = Pattern.compile("#{1,6}(?:[ \\t]|$)");
+
 	/** 펜스 코드 블록 시작 */
 	private static final Pattern FENCE = Pattern.compile("(`{3,})[^`]*|(~{3,}).*");
 
@@ -223,7 +226,12 @@ public final class BlockScanner {
 				return false;
 			}
 		}
-		return line > 0 && !isBlank(line - 1, containers);
+		if (line == 0 || isBlank(line - 1, containers)) {
+			return false;
+		}
+		View above = strip(line - 1, containers);
+		String text = _lines.get(line - 1);
+		return above.indent() >= CODE_INDENT || !HEADING.matcher(text).region(above.start(), text.length()).lookingAt();
 	}
 
 	/**
@@ -248,6 +256,32 @@ public final class BlockScanner {
 			containers.addAll(next.containers());
 			view = next.view();
 		}
+	}
+
+	/**
+	 * 들여쓴 코드 블록의 줄인지 본다. 문단에 빈 줄 없이 이어진 줄은 들여써도 코드가 아니다.
+	 *
+	 * @param line 줄 번호
+	 * @return 들여쓴 코드 블록이면 true
+	 */
+	public boolean isIndentedCode(int line) {
+		Block block = open(line);
+		if (block.view().indent() < CODE_INDENT) {
+			return false;
+		}
+		boolean gap = false;
+		for (int i = line - 1; i >= 0; i--) {
+			View above = strip(i, block.containers());
+			if (above == null) {
+				return true;
+			}
+			if (above.start() >= _lines.get(i).length()) {
+				gap = true;
+			} else if (above.indent() < CODE_INDENT) {
+				return gap || _lines.get(i).charAt(above.start()) == '#';
+			}
+		}
+		return true;
 	}
 
 	/**

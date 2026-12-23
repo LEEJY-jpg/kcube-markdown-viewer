@@ -167,6 +167,14 @@
 - Source 편집: `MarkdownLinkDetector`(Ctrl/Cmd+클릭)와 `LinkCompletion`(Ctrl+Space, 또는 링크 안에서 `(`, `/`, `#` 입력). 완성한 경로는 필요하면 퍼센트 인코딩하고, 숨김 파일은 보이지 않으며, 이미지 링크에는 폴더와 이미지만 나온다.
 - `LinkScanner` 는 보통 문서에서 markdown-it 과 같은 링크를 찾는다. 알려진 차이는 주소 안의 이중 괄호와 여러 줄에 걸친 인라인 코드다.
 
+### 3.16 편집 단축키 (Source)
+- 명령 `com.kcube.md.command.bold` (Ctrl/Cmd+B), `.italic` (Ctrl/Cmd+I), `.link` (Ctrl/Cmd+Alt+K). Markdown 메뉴에도 있다. Markdown Source 에 포커스가 있는 동안 Ctrl/Cmd+B 는 *Build All* 을 가린다. Ctrl/Cmd+K 는 Eclipse 의 *Find Next* 이고 다른 기본 단축키가 없으므로 쓰지 않는다.
+- `EmphasisHandler` 는 선택 영역이나 커서가 닿은 낱말을 바꾼다. 강조는 문단이나 표의 칸을 넘지 못하므로 줄마다(표는 칸마다) 목록·인용·헤딩 표시를 빼고 따로 감싼다. 모두 이미 강조면 빼고, 아니면 강조가 아닌 곳에만 넣는다.
+- 커서가 강조한 글자 끝에 있으면 닫는 표시 밖으로 커서를 옮겨 이어서 입력할 수 있게 한다.
+- `InlineText` 는 CommonMark 규칙으로 `*` 와 `_` 를 짝짓고, 인라인 코드·수식·링크 주소는 가르지 않는다. CommonMark 가 강조로 보지 않는 결과(예: `**예(보기)**는` 처럼 문장부호 뒤의 닫는 표시에 글자가 바로 붙는 경우)면 상태 줄로 알린다.
+- `LinkHandler` 는 주소 자리에, 웹 주소를 골랐으면 글자 자리에 커서를 둔다. 이미 링크 안이면 주소를 고른다.
+- `ListContinuation` 은 Enter 를 처리하는 자동 편집 전략이다. 글머리·번호·체크박스·인용을 잇고, 빈 항목에서는 표시를 지우거나 바깥 목록으로 나간다. Git 비교가 커지지 않도록 뒤 번호는 다시 매기지 않고, 모든 항목을 `1.` 로 쓰는 목록은 그대로 잇는다. 코드·수식·HTML 블록에서는 동작하지 않는다.
+
 ## 4. 아키텍처
 
 ### 4.1 구성
@@ -220,6 +228,10 @@ kcube-markdown-viewer/
 │       │   ├── FormatTableHandler.java         # 표 정렬 명령
 │       │   ├── TableFormatter.java             # 표 찾기, 열 너비 맞추기
 │       │   ├── TextWidth.java                  # 글자 폭 (한글 2칸)
+│       │   ├── EmphasisHandler.java, LinkHandler.java  # 굵게·기울임·링크 명령
+│       │   ├── InlineEdits.java, InlineText.java   # 한 줄 안의 강조·링크 규칙
+│       │   ├── ListContinuation.java           # 목록·인용에서 Enter
+│       │   ├── SourceLines.java                # 줄에서 편집할 본문 (표시·코드 제외)
 │       │   └── SourceEdits.java                # 편집 명령 공용 (한 번에 되돌리기, 상태 줄)
 │       ├── export/
 │       │   ├── ExportHtmlHandler.java          # HTML 내보내기 명령 (저장 위치·결과 대화상자)
