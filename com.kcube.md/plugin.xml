@@ -43,6 +43,13 @@
          name="Format Table"/>
    </extension>
 
+   <!-- Source 의 깨진 링크 표시. 모양은 Eclipse 의 경고와 같다 -->
+   <extension point="org.eclipse.ui.editors.annotationTypes">
+      <type
+         name="com.kcube.md.brokenLink"
+         super="org.eclipse.ui.workbench.texteditor.warning"/>
+   </extension>
+
    <!-- Source 편집 단축키는 이 범위에서만 동작해 다른 에디터의 단축키와 겹치지 않는다 -->
    <extension point="org.eclipse.ui.contexts">
       <context

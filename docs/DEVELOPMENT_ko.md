@@ -87,9 +87,9 @@
 - Preview 의 링크 클릭은 브라우저 이동이 아니라 `viewer.js` 의 `onLinkClick` 에서 처리한다.
 - 코드 블록(들여쓰기 포함)과 인라인 코드 안의 `http(s)://` 주소도 `linkCodeUrls()` 가 렌더링 뒤에 링크로 바꾼다. 인라인 코드의 링크를 클릭하면 복사는 하지 않는다.
 - `#앵커` 링크는 문서 안에서 스크롤한다. 해당 `id` 요소가 없으면 GitHub 방식 slug 가 같은 헤딩을 찾는다 (중복은 `-1`, `-2` ...).
-- 그 밖의 링크는 md 파일 폴더 기준 절대 URL 로 바꿔 `BrowserFunction` `kcOpenLink(url)` 로 Java 에 넘기고, `LinkOpener` 가 연다.
+- 그 밖의 링크는 md 파일 폴더 기준 절대 URL 로 바꿔 `BrowserFunction` `kcOpenLink(url)` (`PreviewLinks`) 로 Java 에 넘기고, `LinkOpener` 가 연다.
   - `http(s)`/`mailto` → 시스템 브라우저/메일 프로그램.
-  - `file:` → Eclipse 에디터 (워크스페이스 안이면 `IFile`, 밖이면 파일 스토어). `#L10` / `#L10-L20` / `#10` 은 텍스트 에디터에서 해당 줄을 선택한다.
+  - `file:` → Eclipse 에디터 (워크스페이스 안이면 `IFile`, 밖이면 파일 스토어). `#L10` / `#L10-L20` / `#10` 은 텍스트 에디터에서 해당 줄을 선택하고, `other.md#헤딩` 은 그 헤딩으로 이동한다 (3.15).
   - 파일이 없으면 안내 대화상자를 띄운다.
 
 ### 3.7 Preview 테마
@@ -101,7 +101,7 @@
 
 ### 3.8 Outline (목차)
 - 에디터가 `IContentOutlinePage` 어댑터로 `MarkdownOutlinePage` 를 제공해 Outline 뷰에 헤딩 트리를 보여 준다.
-- 헤딩은 Java `HeadingParser` 가 찾는다 (ATX `#`, Setext `===`/`---`, 펜스 코드 블록 안은 제외). 문서가 바뀌면 500ms 뒤 갱신한다.
+- 헤딩은 Java `HeadingParser` 가 찾는다 (ATX `#`, Setext `===`/`---`, 펜스 코드·수식·HTML 블록 안은 제외). 문서가 바뀌면 500ms 뒤 갱신한다.
 - 헤딩을 고르면 Source 탭에서는 그 줄을 선택하고, Preview 탭에서는 그 헤딩으로 스크롤한다.
   - Preview 는 블록 요소에 붙은 원본 줄 번호(`data-line`, 0 부터, 3.9 참고)를 보고 `scrollToLine(line)` 이 그 줄로 스크롤한다.
   - `HeadingParser` 의 줄 번호는 markdown-it 토큰 `map[0]` 과 같은 기준이어야 한다.
@@ -158,6 +158,15 @@
 - `TextWidth` 는 한글·한자·이모지를 2칸, 결합 문자를 0칸으로 센다. 화면에서 반듯하게 보이려면 한글 폭이 정확히 2칸인 글꼴(D2Coding 등)이 필요하다.
 - 편집 단축키는 `com.kcube.md.sourceScope` (기본 텍스트 에디터 범위의 하위) 에 묶어 다른 에디터의 단축키와 겹치지 않는다.
 
+### 3.15 문서 간 링크
+- Preview 와 Source 가 `link/` 패키지의 같은 규칙을 쓴다. `LinkTarget` 이 md 파일 폴더 기준으로 주소를 풀고, `HeadingAnchors` 가 GitHub 방식 헤딩 이름(HTML `id`/`name` 포함)을 만들며, `LinkChecker` 가 대상이 있는지 판단한다.
+- Preview: `kcOpenLink(url)` 이 대상을 열고, 에디터가 구현한 `AnchorRevealer` 가 헤딩으로 스크롤한다. 이미 열린 에디터도 같다. 헤딩 위쪽의 다이어그램·이미지가 늦게 그려지면 사용자가 스크롤하기 전까지 위치를 다시 맞춘다.
+- 깨진 링크: 렌더링 뒤 Preview 가 `kcCheckLinks(baseUri, hrefs)` 로 링크를 넘기면 백그라운드 작업이 확인해 `showBrokenLinks(baseUri, hrefs, reasons)` 를 부른다. 이 함수가 `kc-broken` 클래스와 툴팁을 붙인다. 내보낸 파일에는 이 표시가 없다.
+- Source 는 `BrokenLinkMarker` 가 편집 700ms 뒤에 `com.kcube.md.brokenLink` 경고를 붙인다. 둘 다 에디터가 포커스를 얻을 때 다시 확인하므로, 없던 파일을 만들고 돌아오면 표시가 사라진다.
+- 웹 주소와 `/...` 로 시작하는 경로는 판단하지 않는다. 기준 폴더가 사이트마다 다르기 때문이다.
+- Source 편집: `MarkdownLinkDetector`(Ctrl/Cmd+클릭)와 `LinkCompletion`(Ctrl+Space, 또는 링크 안에서 `(`, `/`, `#` 입력). 완성한 경로는 필요하면 퍼센트 인코딩하고, 숨김 파일은 보이지 않으며, 이미지 링크에는 폴더와 이미지만 나온다.
+- `LinkScanner` 는 보통 문서에서 markdown-it 과 같은 링크를 찾는다. 알려진 차이는 주소 안의 이중 괄호와 여러 줄에 걸친 인라인 코드다.
+
 ## 4. 아키텍처
 
 ### 4.1 구성
@@ -197,17 +206,26 @@ kcube-markdown-viewer/
 │       │   └── *Rule.java, ScannerUtil.java    # 펜스·줄머리·링크·인라인·이스케이프 규칙
 │       ├── preview/
 │       │   ├── MarkdownBrowser.java            # JS 뷰어 로드 + 렌더링 호출 래퍼
+│       │   ├── PreviewLinks.java               # Preview 링크 열기·확인
 │       │   └── LivePreview.java                # 에디터 추적 실시간 갱신 (뷰·Split 공용)
+│       ├── link/
+│       │   ├── LinkTarget.java, LinkOpener.java    # 주소 해석, 열기
+│       │   ├── LinkScanner.java, MarkdownLink.java # Source 에서 링크 찾기
+│       │   ├── HeadingAnchors.java             # GitHub 방식 헤딩 이름
+│       │   ├── LinkChecker.java, BrokenLinkMarker.java # 없는 파일·헤딩 표시
+│       │   ├── LinkCompletion.java, LinkProposal.java  # 경로·헤딩 자동 완성
+│       │   ├── MarkdownLinkDetector.java       # Ctrl/Cmd+클릭
+│       │   └── AnchorRevealer.java             # 헤딩으로 이동할 수 있는 에디터가 구현
 │       ├── edit/
 │       │   ├── FormatTableHandler.java         # 표 정렬 명령
 │       │   ├── TableFormatter.java             # 표 찾기, 열 너비 맞추기
-│       │   ├── BlockScanner.java               # 인용·목록·코드 블록 해석
 │       │   ├── TextWidth.java                  # 글자 폭 (한글 2칸)
 │       │   └── SourceEdits.java                # 편집 명령 공용 (한 번에 되돌리기, 상태 줄)
 │       ├── export/
 │       │   ├── ExportHtmlHandler.java          # HTML 내보내기 명령 (저장 위치·결과 대화상자)
 │       │   └── HtmlExporter.java               # 본문에 CSS·이미지·글꼴을 넣어 HTML 파일로 저장
 │       └── util/
+│           ├── BlockScanner.java               # 인용·목록·코드 블록 해석 (표·헤딩·링크 공용)
 │           ├── JsUtils.java                    # Java 문자열 → JS 리터럴 변환
 │           ├── EditorInputs.java               # md 판별, 이미지 기준 경로
 │           ├── SourceScroll.java               # Source 맨 위 줄 읽기/쓰기 (스크롤 동기화)
@@ -236,7 +254,7 @@ kcube-markdown-viewer/
 - `org.eclipse.ui.commands`, `org.eclipse.ui.menus`, `org.eclipse.ui.handlers` — 명령과 메뉴·툴바. Source 편집 명령은 `org.eclipse.ui.contexts`, `org.eclipse.ui.bindings` 로 단축키를 더한다. 표시 조건은 `org.eclipse.core.expressions.definitions` 의 `com.kcube.md.editorActive` 를 함께 쓴다
 
 ### 4.4 Java ↔ JS 연동 규칙
-- JS 진입점 (Java 에서 `browser.execute` 로 호출): `renderMarkdown(markdown, baseUri)`, `applyFont(family, sizePx)`, `applyTheme(dark, background)`, `openSearch()`, `scrollToLine(line)`, `setZoom(percent)`, `stepZoom(direction, source)`, `exportHtml(token, markdown, baseUri)`. `getTopLine()` 은 `browser.evaluate` 로 읽는다
+- JS 진입점 (Java 에서 `browser.execute` 로 호출): `renderMarkdown(markdown, baseUri)`, `applyFont(family, sizePx)`, `applyTheme(dark, background)`, `openSearch()`, `scrollToLine(line)`, `setZoom(percent)`, `stepZoom(direction, source)`, `exportHtml(token, markdown, baseUri)`, `scrollToAnchor(fragment)`, `showBrokenLinks(baseUri, hrefs, reasons)`. `getTopLine()` 은 `browser.evaluate` 로 읽는다
 - 뷰어 페이지 로드: `FrameworkUtil.getBundle(...).getEntry("web/viewer.html")` → `FileLocator.toFileURL()` → `browser.setUrl()`
 - 문자열 전달은 반드시 `JsUtils.toJsString()` 사용
   - `"`, `\`, `\n`, `\r`, `\u2028`, `\u2029` 이스케이프

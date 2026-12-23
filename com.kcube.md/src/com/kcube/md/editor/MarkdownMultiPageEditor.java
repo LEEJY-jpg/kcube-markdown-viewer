@@ -28,6 +28,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.kcube.md.export.HtmlExporter;
+import com.kcube.md.link.AnchorRevealer;
+import com.kcube.md.link.LinkOpener;
 import com.kcube.md.outline.MarkdownHeading;
 import com.kcube.md.outline.MarkdownOutlinePage;
 import com.kcube.md.preview.LivePreview;
@@ -42,7 +44,7 @@ import com.kcube.md.util.SourceScroll;
  * Source 탭은 이클립스 기본 텍스트 에디터({@link MarkdownTextEditor}), Preview 탭은 JS 뷰어를 로드한 브라우저다.
  * Split 탭은 Source 탭과 같은 에디터 컨트롤을 공유하면서 오른쪽에 실시간 미리보기를 붙여 보여 준다.
  */
-public class MarkdownMultiPageEditor extends MultiPageEditorPart {
+public class MarkdownMultiPageEditor extends MultiPageEditorPart implements AnchorRevealer {
 
 	/** 로거 */
 	private static final Logger _log = LoggerFactory.getLogger(MarkdownMultiPageEditor.class);
@@ -325,6 +327,37 @@ public class MarkdownMultiPageEditor extends MultiPageEditorPart {
 			if (_log.isDebugEnabled()) {
 				_log.debug("Heading line out of range: {}", heading, e);
 			}
+		}
+	}
+
+	/**
+	 * 다른 문서의 링크({@code 문서.md#제목})로 열렸을 때 그 자리로 이동한다. Preview 탭이면 미리보기를 스크롤하고,
+	 * Source·Split 탭이면 해당 줄을 선택한다.
+	 *
+	 * @param fragment {@code #} 을 뺀 조각 (디코딩한 값)
+	 */
+	@Override
+	public void revealAnchor(String fragment) {
+		if (getActivePage() == _previewIndex && _preview != null) {
+			_preview.scrollToAnchor(fragment);
+		} else if (_textEditor != null) {
+			LinkOpener.reveal(_textEditor, fragment, true);
+		}
+	}
+
+	/**
+	 * 에디터로 돌아오면 깨진 링크를 다시 확인한다. 그사이 링크된 파일을 만들거나 고쳤을 수 있다.
+	 */
+	@Override
+	public void setFocus() {
+		super.setFocus();
+		if (_textEditor != null) {
+			_textEditor.recheckLinks();
+		}
+		if (getActivePage() == _previewIndex && _preview != null) {
+			_preview.recheckLinks();
+		} else if (getActivePage() == _splitIndex && _splitPreview != null) {
+			_splitPreview.recheckLinks();
 		}
 	}
 

@@ -177,6 +177,13 @@ html.kc-dark .MarkDownViewer pre.kc-math-display {
 	margin: 0 0 0.3em;
 }
 
+/* 깨진 링크 (없는 파일이나 헤딩). 이유는 툴팁으로 보여 준다 */
+.MarkDownViewer a.kc-broken {
+	color: #b02a37;
+	text-decoration: underline wavy;
+	text-decoration-thickness: 1px;
+	text-underline-offset: 3px;
+}
 /* 다크 테마: applyTheme(true, ...) 가 <html> 에 kc-dark 클래스를 붙인다 */
 html.kc-dark body,
 html.kc-dark .MarkDownViewer {
@@ -188,6 +195,9 @@ html.kc-dark a {
 html.kc-dark a:hover,
 html.kc-dark a:focus {
 	color: #9ccfff;
+}
+html.kc-dark .MarkDownViewer a.kc-broken {
+	color: #ff8f8f;
 }
 html.kc-dark h1, html.kc-dark h2, html.kc-dark h3,
 html.kc-dark h4, html.kc-dark h5, html.kc-dark h6 {

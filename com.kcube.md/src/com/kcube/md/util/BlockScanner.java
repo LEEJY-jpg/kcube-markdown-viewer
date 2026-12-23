@@ -1,4 +1,4 @@
-package com.kcube.md.edit;
+package com.kcube.md.util;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -9,10 +9,10 @@ import java.util.regex.Pattern;
  * Markdown 원문의 줄을 인용({@code >})과 목록 안쪽에서 본 모습으로 풀어 주고, 문법을 해석하지 않는 블록(펜스 코드, 수식,
  * HTML)의 범위를 찾는다. Preview 의 markdown-it 과 같은 규칙을 따르며, 애매하면 "해석하지 않는 블록" 쪽으로 판단한다.
  */
-final class BlockScanner {
+public final class BlockScanner {
 
 	/** 이 칸 수 이상 들여쓰면 코드 블록이다 */
-	static final int CODE_INDENT = 4;
+	public static final int CODE_INDENT = 4;
 
 	/** 탭 간격 */
 	private static final int TAB = 4;
@@ -42,7 +42,7 @@ final class BlockScanner {
 	 * @param quote  인용이면 true, 목록이면 false
 	 * @param offset 목록 항목 본문이 시작되는 칸 (인용이면 0)
 	 */
-	record Container(boolean quote, int offset) {
+	public record Container(boolean quote, int offset) {
 	}
 
 	/**
@@ -51,7 +51,7 @@ final class BlockScanner {
 	 * @param start  본문 첫 글자의 줄 안 위치 (빈 줄이면 줄 끝)
 	 * @param indent 본문 앞에 남은 들여쓰기 칸 수
 	 */
-	record View(int start, int indent) {
+	public record View(int start, int indent) {
 	}
 
 	/**
@@ -60,13 +60,13 @@ final class BlockScanner {
 	 * @param containers 바깥쪽부터 차례로 감싼 인용·목록
 	 * @param view       가장 안쪽에서 본 줄
 	 */
-	record Block(List<Container> containers, View view) {
+	public record Block(List<Container> containers, View view) {
 	}
 
 	/**
 	 * @param lines 원문 줄 목록 (줄바꿈 문자 제외)
 	 */
-	BlockScanner(List<String> lines) {
+	public BlockScanner(List<String> lines) {
 		_lines = lines;
 	}
 
@@ -77,7 +77,7 @@ final class BlockScanner {
 	 * @param containers 벗길 인용·목록
 	 * @return 벗겨 낸 줄. 이 줄이 그 안에 있지 않으면 null (빈 줄은 목록 안에 있는 것으로 본다)
 	 */
-	View strip(int line, List<Container> containers) {
+	public View strip(int line, List<Container> containers) {
 		String text = _lines.get(line);
 		View view = view(text, 0, 0);
 		for (Container c : containers) {
@@ -103,7 +103,7 @@ final class BlockScanner {
 	 * @param outer 지금까지 벗긴 줄
 	 * @return 한 겹(containers 에 하나)과 그 안쪽에서 본 줄. 인용·목록이 아니면 null
 	 */
-	Block enter(int line, View outer) {
+	public Block enter(int line, View outer) {
 		String text = _lines.get(line);
 		if (outer.indent() >= CODE_INDENT) {
 			return null;
@@ -135,7 +135,7 @@ final class BlockScanner {
 	 * @param indent     그 안쪽에서 본 이 줄의 들여쓰기 칸 수
 	 * @return 가장 안쪽 목록 항목의 본문 시작 칸. 목록 안이 아니면 0
 	 */
-	int listOffset(int line, List<Container> containers, int indent) {
+	public int listOffset(int line, List<Container> containers, int indent) {
 		int limit = indent;
 		// 덜 들여쓴 줄도 빈 줄 없이 이어지면 목록 항목의 문단일 수 있으므로, 빈 줄을 만났을 때 한도에 반영한다
 		int lazy = indent;
@@ -180,7 +180,7 @@ final class BlockScanner {
 	 * @param containers 이 줄을 감싼 인용·목록
 	 * @return 윗줄 문단에 이어질 수 있는 줄이면 true
 	 */
-	boolean continuesInner(int line, List<Container> containers) {
+	public boolean continuesInner(int line, List<Container> containers) {
 		for (int i = line - 1; i >= 0; i--) {
 			Block above = open(i);
 			if (above.containers().size() > containers.size()) {
@@ -211,7 +211,7 @@ final class BlockScanner {
 	 * @param view       그 안쪽에서 본 줄
 	 * @return 목록을 시작할 수 없으면 true
 	 */
-	boolean isPlainNumber(int line, List<Container> containers, View view) {
+	public boolean isPlainNumber(int line, List<Container> containers, View view) {
 		Matcher m = MARKER.matcher(_lines.get(line)).region(view.start(), _lines.get(line).length());
 		if (!m.lookingAt() || !Character.isDigit(m.group(1).charAt(0)) || m.group(1).matches("0*1[.)]")) {
 			return false;
@@ -232,7 +232,7 @@ final class BlockScanner {
 	 * @param line 줄 번호
 	 * @return 감싼 인용·목록과 본문
 	 */
-	Block open(int line) {
+	public Block open(int line) {
 		List<Container> containers = new ArrayList<>();
 		View view = strip(line, containers);
 		while (true) {
@@ -256,7 +256,7 @@ final class BlockScanner {
 	 * @param line 줄 번호
 	 * @return 블록 다음 줄 번호. 그런 블록이 아니면 line 그대로
 	 */
-	int skipOpaque(int line) {
+	public int skipOpaque(int line) {
 		String raw = _lines.get(line);
 		if (raw.indexOf("```") < 0 && raw.indexOf("~~~") < 0 && raw.indexOf("$$") < 0 && raw.indexOf('<') < 0) {
 			return line;

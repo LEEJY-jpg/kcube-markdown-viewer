@@ -87,9 +87,9 @@
 - Clicks on links in the Preview are handled in `viewer.js` (`onLinkClick`), never by browser navigation.
 - `http(s)://` URLs inside code blocks (indented ones included) and inline code are turned into links after rendering by `linkCodeUrls()`. Clicking a link in inline code does not trigger copy.
 - `#anchor` links scroll within the document: an element with that `id`, otherwise a heading whose GitHub-style slug matches (duplicates get `-1`, `-2`, ...).
-- Other links are resolved against the md file's folder and passed to Java through the `kcOpenLink(url)` `BrowserFunction`; `LinkOpener` then opens them:
+- Other links are resolved against the md file's folder and passed to Java through the `kcOpenLink(url)` `BrowserFunction` (`PreviewLinks`); `LinkOpener` then opens them:
   - `http(s)`/`mailto` → system browser / mail client.
-  - `file:` → Eclipse editor (workspace `IFile` when the file is in the workspace, otherwise the file store). `#L10` / `#L10-L20` / `#10` selects that line in text editors.
+  - `file:` → Eclipse editor (workspace `IFile` when the file is in the workspace, otherwise the file store). `#L10` / `#L10-L20` / `#10` selects that line in text editors, and `other.md#heading` goes to that heading (3.15).
   - A missing file shows an information dialog.
 
 ### 3.7 Preview theme
@@ -101,7 +101,7 @@
 
 ### 3.8 Outline (table of contents)
 - The editor provides `MarkdownOutlinePage` through the `IContentOutlinePage` adapter, so the Outline view shows the heading tree.
-- Headings are found in Java by `HeadingParser` (ATX `#`, Setext `===`/`---`, skipping fenced code blocks) and refreshed 500 ms after the document changes.
+- Headings are found in Java by `HeadingParser` (ATX `#`, Setext `===`/`---`, skipping fenced code, math, and HTML blocks) and refreshed 500 ms after the document changes.
 - Selecting a heading selects its line in the Source tab, or scrolls the Preview tab to it.
   - In the Preview, block elements carry their source line (`data-line`, 0-based, see 3.9) and `scrollToLine(line)` scrolls there.
   - `HeadingParser` line numbers must use the same basis as markdown-it token `map[0]`.
@@ -158,6 +158,15 @@
 - `TextWidth` counts Korean, Chinese, and emoji as two columns and combining characters as zero. The table looks straight on screen only with a font whose Korean characters are exactly two columns wide (such as D2Coding).
 - Editing shortcuts are bound to `com.kcube.md.sourceScope`, a child of the standard text editor scope, so they do not clash with other editors.
 
+### 3.15 Links between documents
+- One rule set for the Preview and the Source, in the `link/` package. `LinkTarget` resolves an address against the md file's folder, `HeadingAnchors` builds GitHub-style heading names (plus HTML `id`/`name`), and `LinkChecker` decides whether the target exists.
+- Preview: `kcOpenLink(url)` opens the target and `AnchorRevealer` (implemented by the editor) scrolls to the heading, also in an editor that is already open. When diagrams or images above the heading finish loading later, the page is aligned again until the user scrolls.
+- Broken links: after rendering, the Preview passes its links to Java with `kcCheckLinks(baseUri, hrefs)`; a background job checks them and calls `showBrokenLinks(baseUri, hrefs, reasons)`, which adds the `kc-broken` class and a tooltip. Exported files do not carry these marks.
+- In the Source, `BrokenLinkMarker` adds `com.kcube.md.brokenLink` warning annotations 700 ms after an edit. Both are checked again when the editor gets the focus, so creating the missing file clears the mark.
+- Not judged: web addresses and `/...` paths, because the root folder differs by site.
+- Source editing: `MarkdownLinkDetector` (Ctrl/Cmd+click) and `LinkCompletion` (Ctrl+Space, or typing `(`, `/`, `#` inside a link). Completed paths are percent-encoded when needed; hidden files are not listed, and image links list only folders and images.
+- `LinkScanner` finds links with the same rules as markdown-it for ordinary documents. Known differences: doubly nested parentheses in an address and inline code spanning several lines.
+
 ## 4. Architecture
 
 ### 4.1 Layout
@@ -197,17 +206,26 @@ kcube-markdown-viewer/
 │       │   └── *Rule.java, ScannerUtil.java    # fence, line-start, link, inline, escape rules
 │       ├── preview/
 │       │   ├── MarkdownBrowser.java            # wrapper that loads the JS viewer and calls rendering
+│       │   ├── PreviewLinks.java               # opens and checks links clicked or shown in the Preview
 │       │   └── LivePreview.java                # live refresh following an editor (view and Split)
+│       ├── link/
+│       │   ├── LinkTarget.java, LinkOpener.java    # resolves and opens an address
+│       │   ├── LinkScanner.java, MarkdownLink.java # finds links in the Source
+│       │   ├── HeadingAnchors.java             # GitHub-style heading names
+│       │   ├── LinkChecker.java, BrokenLinkMarker.java # missing files and headings
+│       │   ├── LinkCompletion.java, LinkProposal.java  # path and heading completion
+│       │   ├── MarkdownLinkDetector.java       # Ctrl/Cmd+click
+│       │   └── AnchorRevealer.java             # implemented by editors that can go to a heading
 │       ├── edit/
 │       │   ├── FormatTableHandler.java         # Format Table command
 │       │   ├── TableFormatter.java             # finds tables and aligns the columns
-│       │   ├── BlockScanner.java               # quotes, lists, and code blocks
 │       │   ├── TextWidth.java                  # character width (Korean = 2)
 │       │   └── SourceEdits.java                # shared by editing commands (single undo, status line)
 │       ├── export/
 │       │   ├── ExportHtmlHandler.java          # Export to HTML command (target and result dialogs)
 │       │   └── HtmlExporter.java               # adds CSS, images, and fonts and writes the HTML file
 │       └── util/
+│           ├── BlockScanner.java               # quotes, lists, and code blocks (tables, headings, links)
 │           ├── JsUtils.java                    # Java string → JS literal conversion
 │           ├── EditorInputs.java               # md detection, image base path
 │           ├── SourceScroll.java               # Source top line read/write (scroll sync)
@@ -236,7 +254,7 @@ kcube-markdown-viewer/
 - `org.eclipse.ui.commands`, `org.eclipse.ui.menus`, `org.eclipse.ui.handlers` — commands with their menu and toolbar entries. Source editing commands add shortcuts with `org.eclipse.ui.contexts` and `org.eclipse.ui.bindings`; they share the visibility condition `com.kcube.md.editorActive` from `org.eclipse.core.expressions.definitions`
 
 ### 4.4 Java ↔ JS integration rules
-- JS entry points (called from Java with `browser.execute`): `renderMarkdown(markdown, baseUri)`, `applyFont(family, sizePx)`, `applyTheme(dark, background)`, `openSearch()`, `scrollToLine(line)`, `setZoom(percent)`, `stepZoom(direction, source)`, `exportHtml(token, markdown, baseUri)`; `getTopLine()` is read with `browser.evaluate`
+- JS entry points (called from Java with `browser.execute`): `renderMarkdown(markdown, baseUri)`, `applyFont(family, sizePx)`, `applyTheme(dark, background)`, `openSearch()`, `scrollToLine(line)`, `setZoom(percent)`, `stepZoom(direction, source)`, `exportHtml(token, markdown, baseUri)`, `scrollToAnchor(fragment)`, `showBrokenLinks(baseUri, hrefs, reasons)`; `getTopLine()` is read with `browser.evaluate`
 - Loading the viewer page: `FrameworkUtil.getBundle(...).getEntry("web/viewer.html")` → `FileLocator.toFileURL()` → `browser.setUrl()`
 - Always use `JsUtils.toJsString()` to pass strings
   - Escape `"`, `\`, `\n`, `\r`, ` `, ` `

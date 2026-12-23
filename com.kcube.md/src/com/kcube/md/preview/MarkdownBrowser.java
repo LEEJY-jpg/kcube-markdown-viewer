@@ -123,6 +123,12 @@ public class MarkdownBrowser {
 	/** 로딩 완료 전에 요청된 스크롤 위치 (원본 줄 번호, 없으면 -1) */
 	private double _pendingLine = -1;
 
+	/** 로딩 완료 전에 요청된 이동할 앵커 (없으면 null) */
+	private String _pendingAnchor;
+
+	/** 본문 링크 열기와 깨진 링크 확인 */
+	private final PreviewLinks _links;
+
 	/** 체크박스 토글을 Source 문서에 반영하는 핸들러 (없으면 null) */
 	private BiPredicate<Integer, Boolean> _taskHandler;
 
@@ -151,6 +157,7 @@ public class MarkdownBrowser {
 	 */
 	public MarkdownBrowser(Composite parent) {
 		_browser = createBrowser(parent);
+		_links = new PreviewLinks(_browser);
 		_browser.addProgressListener(new ProgressAdapter() {
 			@Override
 			public void completed(ProgressEvent event) {
@@ -167,6 +174,10 @@ public class MarkdownBrowser {
 					if (_pendingLine >= 0) {
 						scrollToLine(_pendingLine);
 						_pendingLine = -1;
+					}
+					if (_pendingAnchor != null) {
+						scrollToAnchor(_pendingAnchor);
+						_pendingAnchor = null;
 					}
 					List<Runnable> tasks = List.copyOf(_readyTasks);
 					_readyTasks.clear();
@@ -185,7 +196,6 @@ public class MarkdownBrowser {
 				// nothing to do
 			}
 		});
-		createLinkFunction();
 		createTaskFunction();
 		createZoomFunction();
 		createExportFunction();
@@ -365,6 +375,35 @@ public class MarkdownBrowser {
 	}
 
 	/**
+	 * 문서 안의 앵커(헤딩 이름 등)나 {@code L10} 같은 줄로 미리보기를 스크롤한다. 페이지가 준비되지 않았으면 준비된 뒤
+	 * 스크롤한다.
+	 *
+	 * @param fragment {@code #} 을 뺀 앵커 이름 (디코딩한 값)
+	 */
+	public void scrollToAnchor(String fragment) {
+		if (_browser.isDisposed()) {
+			return;
+		}
+		if (!_ready) {
+			_pendingAnchor = fragment;
+			return;
+		}
+		apply();
+		if (!_browser.execute("scrollToAnchor(" + JsUtils.toJsString(fragment) + ");") && _log.isWarnEnabled()) {
+			_log.warn("Failed to execute scrollToAnchor script");
+		}
+	}
+
+	/**
+	 * 깨진 링크를 다시 확인한다. 본문은 그대로인데 링크된 파일이 바뀌었을 수 있을 때 부른다.
+	 */
+	public void recheckLinks() {
+		if (_ready && !_browser.isDisposed() && !_browser.execute("checkLinks();") && _log.isWarnEnabled()) {
+			_log.warn("Failed to execute checkLinks script");
+		}
+	}
+
+	/**
 	 * 미리보기 맨 위에 보이는 위치를 원본 줄 번호로 구한다.
 	 *
 	 * @return 원본 줄 번호 (0 부터, 소수 포함). 페이지가 준비되지 않았거나 실패하면 -1
@@ -528,23 +567,6 @@ public class MarkdownBrowser {
 	}
 
 	/**
-	 * JS 의 링크 클릭 처리(onLinkClick)가 호출하는 kcOpenLink(url) 함수를 등록한다.
-	 * <p>
-	 * BrowserFunction 은 페이지가 다시 로드돼도 유지되고 브라우저와 함께 해제된다.
-	 */
-	private void createLinkFunction() {
-		new BrowserFunction(_browser, "kcOpenLink") {
-			@Override
-			public Object function(Object[] arguments) {
-				if (arguments.length > 0 && arguments[0] instanceof String url) {
-					openLinkLater(url);
-				}
-				return null;
-			}
-		};
-	}
-
-	/**
 	 * 작업 목록 체크박스 토글을 처리할 핸들러를 지정한다. 핸들러는 (줄 번호 0 기준, 체크 여부) 를 받아 성공 여부를 돌려준다.
 	 *
 	 * @param handler 토글 핸들러 (null 이면 토글을 되돌린다)
@@ -622,7 +644,7 @@ public class MarkdownBrowser {
 	}
 
 	/**
-	 * 뷰어 페이지를 벗어나는 이동을 막는다. JS 에서 가로채지 못한 링크는 {@link LinkOpener} 로 연다.
+	 * 뷰어 페이지를 벗어나는 이동을 막는다. JS 에서 가로채지 못한 링크는 {@link PreviewLinks} 로 연다.
 	 *
 	 * @param event 이동 이벤트
 	 */
@@ -632,21 +654,6 @@ public class MarkdownBrowser {
 			return;
 		}
 		event.doit = false;
-		openLinkLater(location);
-	}
-
-	/**
-	 * 링크를 다음 UI 이벤트에서 연다. 브라우저 콜백 안에서 바로 열면 포커스·파트 전환이 겹치고,
-	 * Edge(WebView2) 는 콜백이 직렬 실행되어 교착이 생길 수 있다.
-	 *
-	 * @param url 열 링크
-	 */
-	private void openLinkLater(String url) {
-		Display display = _browser.getDisplay();
-		display.asyncExec(() -> {
-			if (!_browser.isDisposed()) {
-				LinkOpener.open(_browser.getShell(), url);
-			}
-		});
+		_links.openLater(location);
 	}
 }

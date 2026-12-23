@@ -78,6 +78,20 @@ if (typeof kcMath === 'function') {
 var ALLOWED_HTML = /^(\s*<br\s*\/?>\s*)+$/i;
 
 /**
+ * 원시 HTML 에 적은 이름(id, name)을 링크로 가리킬 수 있게, 보이지 않는 표시 자리로 바꾼다.
+ * @param {string} html 원시 HTML
+ * @returns {string} 이름마다 하나씩의 빈 요소 (없으면 빈 문자열)
+ */
+function namedAnchors(html) {
+	var anchors = '';
+	html.replace(/<[a-z][^<>]*?\s(?:id|name)\s*=\s*["']([^"']+)["']/gi, function(tag, name) {
+		anchors += '<span id="' + escapeHtml(name) + '"></span>';
+		return tag;
+	});
+	return anchors;
+}
+
+/**
  * 인라인 원시 HTML 을 렌더링한다. &lt;br&gt; 는 줄바꿈으로, 나머지는 이스케이프한 텍스트로 출력한다.
  * @param {Array} tokens 토큰 목록
  * @param {number} idx 현재 토큰 인덱스
@@ -85,7 +99,7 @@ var ALLOWED_HTML = /^(\s*<br\s*\/?>\s*)+$/i;
  */
 md.renderer.rules.html_inline = function(tokens, idx) {
 	var html = tokens[idx].content;
-	return ALLOWED_HTML.test(html) ? '<br>' : escapeHtml(html);
+	return ALLOWED_HTML.test(html) ? '<br>' : namedAnchors(html) + escapeHtml(html);
 };
 
 /**
@@ -101,7 +115,7 @@ md.renderer.rules.html_block = function(tokens, idx) {
 		return html.match(/<br\s*\/?>/gi).map(function() { return '<br>'; }).join('') + '\n';
 	}
 	var map = tokens[idx].map;
-	return '<p' + (map ? ' data-line="' + map[0] + '"' : '') + '>' + escapeHtml(html.replace(/\n+$/, '')) + '</p>\n';
+	return '<p' + (map ? ' data-line="' + map[0] + '"' : '') + '>' + namedAnchors(html) + escapeHtml(html.replace(/\n+$/, '')) + '</p>\n';
 };
 
 /**
@@ -212,6 +226,7 @@ function renderMarkdown(markdown, baseUri) {
 	if (typeof reapplySearch === 'function') {
 		reapplySearch();
 	}
+	checkLinks();
 	renderMermaidBlocks();
 }
 
@@ -383,6 +398,7 @@ async function renderMermaidBlocks() {
 			return;
 		}
 		block.innerHTML = html;
+		keepAnchor();
 	}
 }
 
@@ -546,30 +562,143 @@ function getTopLine() {
 	return a.line + (b.line - a.line) * ratio;
 }
 
+/** 마지막으로 이동한 앵커 요소와 그때의 스크롤 위치. 사용자가 스크롤하면 버린다 (없으면 null) */
+var heldAnchor = null;
+
 /**
- * 문서 안의 앵커(#이름)로 스크롤한다. id 가 같은 요소가 없으면 헤딩 텍스트의 slug 로 찾는다.
+ * URL 인코딩된 앵커 이름을 푼다.
+ * @param {string} fragment '#' 을 뺀 앵커 이름 (URL 인코딩 허용)
+ * @returns {string} 푼 이름 (잘못된 표기면 그대로)
+ */
+function decodeFragment(fragment) {
+	try {
+		return decodeURIComponent(fragment);
+	} catch (err) {
+		return fragment;
+	}
+}
+
+/**
+ * 본문에서 앵커로 가리킬 수 있는 이름을 모은다. 요소의 id 가 헤딩 텍스트의 slug 보다 우선한다.
+ * @returns {Map<string, HTMLElement>} 이름 → 요소
+ */
+function anchorTargets() {
+	var targets = new Map();
+	headingAnchors(content).forEach(function(anchor) {
+		if (!targets.has(anchor.name)) {
+			targets.set(anchor.name, anchor.element);
+		}
+	});
+	var named = content.querySelectorAll('[id]');
+	for (var i = named.length - 1; i >= 0; i--) {
+		if (!named[i].closest('svg')) {
+			targets.set(named[i].id, named[i]);
+		}
+	}
+	return targets;
+}
+
+/**
+ * 문서 안의 앵커(#이름)로 스크롤한다. 그런 이름이 없으면 #L10 처럼 줄을 가리키는지 본다.
  * @param {string} fragment '#' 을 뺀 앵커 이름 (URL 인코딩 허용)
  */
 function scrollToAnchor(fragment) {
-	var name;
-	try {
-		name = decodeURIComponent(fragment);
-	} catch (err) {
-		name = fragment;
-	}
-	var target = name ? document.getElementById(name) : null;
-	if (!target && name) {
-		var wanted = name.toLowerCase();
-		var match = headingAnchors(content).find(function(anchor) {
-			return anchor.name === wanted;
-		});
-		target = match ? match.element : null;
-	}
+	var name = decodeFragment(fragment);
+	var targets = anchorTargets();
+	var target = targets.get(name) || targets.get(name.toLowerCase());
+	var line = /^L?(\d+)(?:-L?\d+)?$/.exec(name);
+	heldAnchor = null;
 	if (target) {
 		target.scrollIntoView();
-	} else if (!name) {
+		heldAnchor = { element: target, y: window.pageYOffset };
+	} else if (!name || name.toLowerCase() === 'top') {
 		window.scrollTo(0, 0);
+	} else if (line) {
+		scrollToLine(Math.max(Number(line[1]) - 1, 0));
 	}
+}
+
+/**
+ * 앵커로 이동한 뒤 위쪽의 다이어그램이나 이미지가 늦게 그려져 밀렸으면 다시 맞춘다. 사용자가 그사이 스크롤했으면 두고 본다.
+ */
+function keepAnchor() {
+	if (!heldAnchor) {
+		return;
+	}
+	if (!content.contains(heldAnchor.element) || Math.abs(window.pageYOffset - heldAnchor.y) > 1) {
+		heldAnchor = null;
+		return;
+	}
+	heldAnchor.element.scrollIntoView();
+	heldAnchor.y = window.pageYOffset;
+}
+
+content.addEventListener('load', keepAnchor, true);
+
+/** 마지막 확인에서 깨진 것으로 나온 링크 (href → 이유). 다시 렌더링해도 새 결과가 올 때까지 그대로 표시한다 */
+var brokenLinks = new Map();
+
+/**
+ * 본문 링크가 깨졌는지 확인한다. 문서 안 링크는 바로 확인하고, 파일 링크는 Java 의 kcCheckLinks() 에 맡긴다.
+ */
+function checkLinks() {
+	markBrokenLinks();
+	var files = new Set();
+	content.querySelectorAll('a[href]').forEach(function(link) {
+		var href = link.getAttribute('href');
+		if (href && !/^(#|\/|[a-z][a-z0-9+.\-]*:)/i.test(href)) {
+			files.add(href);
+		}
+	});
+	if (files.size && currentBaseUri && typeof window.kcCheckLinks === 'function') {
+		window.kcCheckLinks(currentBaseUri, Array.from(files));
+	}
+}
+
+/**
+ * Java 가 확인한 결과를 받아 표시한다. 그사이 다른 문서로 바뀌었으면 버린다.
+ * @param {string} baseUri 확인한 문서의 폴더 URI
+ * @param {Array<string>} hrefs 확인한 링크 주소
+ * @param {Array<string>} reasons 링크마다 깨진 이유 (멀쩡하면 빈 문자열)
+ */
+function showBrokenLinks(baseUri, hrefs, reasons) {
+	if (baseUri !== currentBaseUri) {
+		return;
+	}
+	brokenLinks = new Map();
+	hrefs.forEach(function(href, i) {
+		if (reasons[i]) {
+			brokenLinks.set(href, reasons[i]);
+		}
+	});
+	markBrokenLinks();
+}
+
+/**
+ * 깨진 링크에 표시를 하고 이유를 툴팁으로 단다. 되살아난 링크는 원래대로 돌린다.
+ */
+function markBrokenLinks() {
+	var targets = null;
+	content.querySelectorAll('a[href]').forEach(function(link) {
+		var href = link.getAttribute('href');
+		var reason = brokenLinks.get(href);
+		if (href.length > 1 && href.charAt(0) === '#') {
+			targets = targets || anchorTargets();
+			var name = decodeFragment(href.substring(1));
+			var found = targets.has(name) || targets.has(name.toLowerCase()) || /^(top|L?\d+(-L?\d+)?)$/i.test(name);
+			reason = found ? '' : 'Heading not found: #' + name;
+		}
+		if (reason) {
+			if (!link.classList.contains('kc-broken')) {
+				link.kcTitle = link.title;
+			}
+			link.classList.add('kc-broken');
+			link.title = reason;
+		} else if (link.classList.contains('kc-broken')) {
+			link.classList.remove('kc-broken');
+			link.title = link.kcTitle || '';
+		}
+	});
 }
 
 /**

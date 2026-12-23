@@ -5,9 +5,10 @@ import java.util.Collections;
 import java.util.List;
 import java.util.regex.Pattern;
 
-import com.kcube.md.edit.BlockScanner.Block;
-import com.kcube.md.edit.BlockScanner.Container;
-import com.kcube.md.edit.BlockScanner.View;
+import com.kcube.md.util.BlockScanner;
+import com.kcube.md.util.BlockScanner.Block;
+import com.kcube.md.util.BlockScanner.Container;
+import com.kcube.md.util.BlockScanner.View;
 
 /**
  * Markdown 표의 열 너비를 맞춘다. 공백과 구분 줄의 {@code -} 개수만 바꾸므로 Preview 결과는 그대로다.

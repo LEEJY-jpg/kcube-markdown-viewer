@@ -1,6 +1,9 @@
 package com.kcube.md.editor;
 
+import java.util.ListResourceBundle;
+
 import org.eclipse.core.runtime.CoreException;
+import org.eclipse.jface.action.IAction;
 import org.eclipse.jface.text.source.ISourceViewer;
 import org.eclipse.jface.util.PropertyChangeEvent;
 import org.eclipse.swt.SWT;
@@ -10,7 +13,11 @@ import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Display;
 import org.eclipse.ui.IEditorInput;
 import org.eclipse.ui.editors.text.TextEditor;
+import org.eclipse.ui.texteditor.ContentAssistAction;
+import org.eclipse.ui.texteditor.ITextEditorActionConstants;
+import org.eclipse.ui.texteditor.ITextEditorActionDefinitionIds;
 
+import com.kcube.md.link.BrokenLinkMarker;
 import com.kcube.md.source.MarkdownColors;
 import com.kcube.md.source.MarkdownPartitions;
 import com.kcube.md.source.MarkdownSourceViewerConfiguration;
@@ -22,7 +29,8 @@ import com.kcube.md.util.EditorTheme;
  * 평소(Source 탭)에는 옆 패널을 숨기고, Split 탭에서만 에디터와 옆 패널을 반반으로 보여 준다. 같은 에디터 컨트롤을 두
  * 탭이 공유하므로 커서·선택·실행 취소 이력이 그대로 이어진다.
  * <p>
- * Markdown 문법(헤딩, 굵게, 코드 등)에 색을 입히며, 에디터 배경이 바뀌면(테마 전환) 색 묶음을 바꿔 다시 칠한다.
+ * Markdown 문법(헤딩, 굵게, 코드 등)에 색을 입히며, 에디터 배경이 바뀌면(테마 전환) 색 묶음을 바꿔 다시 칠한다. 링크는
+ * Ctrl/Cmd+클릭으로 열고, 주소를 자동 완성하며, 깨진 링크에는 경고 밑줄을 긋는다.
  */
 public class MarkdownTextEditor extends TextEditor {
 
@@ -34,6 +42,9 @@ public class MarkdownTextEditor extends TextEditor {
 	 * (초기값을 두면 생성자가 끝난 뒤 덮어쓴다).
 	 */
 	private MarkdownColors _colors;
+
+	/** 깨진 링크에 경고를 표시하는 도우미 (컨트롤 생성 전이면 null) */
+	private BrokenLinkMarker _brokenLinks;
 
 	/** 에디터와 옆 패널을 나누는 분할 컨트롤 */
 	private SashForm _sash;
@@ -52,7 +63,7 @@ public class MarkdownTextEditor extends TextEditor {
 		super.initializeEditor();
 		Display display = Display.getCurrent() != null ? Display.getCurrent() : Display.getDefault();
 		_colors = new MarkdownColors(EditorTheme.isDark(display));
-		setSourceViewerConfiguration(new MarkdownSourceViewerConfiguration(getPreferenceStore(), _colors));
+		setSourceViewerConfiguration(new MarkdownSourceViewerConfiguration(getPreferenceStore(), _colors, this));
 	}
 
 	/**
@@ -61,6 +72,23 @@ public class MarkdownTextEditor extends TextEditor {
 	@Override
 	protected void initializeKeyBindingScopes() {
 		setKeyBindingScopes(new String[] { KEY_SCOPE });
+	}
+
+	/**
+	 * 기본 텍스트 에디터 액션에 자동 완성(Ctrl+Space)을 더한다.
+	 */
+	@Override
+	protected void createActions() {
+		super.createActions();
+		ListResourceBundle labels = new ListResourceBundle() {
+			@Override
+			protected Object[][] getContents() {
+				return new Object[][] { { "ContentAssist.label", "Content Assist" } };
+			}
+		};
+		IAction assist = new ContentAssistAction(labels, "ContentAssist.", this);
+		assist.setActionDefinitionId(ITextEditorActionDefinitionIds.CONTENT_ASSIST_PROPOSALS);
+		setAction(ITextEditorActionConstants.CONTENT_ASSIST, assist);
 	}
 
 	/**
@@ -108,10 +136,20 @@ public class MarkdownTextEditor extends TextEditor {
 		_sourcePane = new Composite(_sash, SWT.NONE);
 		_sourcePane.setLayout(new FillLayout());
 		super.createPartControl(_sourcePane);
+		_brokenLinks = new BrokenLinkMarker(this, getSourceViewer());
 		_sidePane = new Composite(_sash, SWT.NONE);
 		_sidePane.setLayout(new FillLayout());
 		_sash.setWeights(1, 1);
 		_sash.setMaximizedControl(_sourcePane);
+	}
+
+	/**
+	 * 깨진 링크를 다시 확인한다. 다른 곳에서 링크된 파일을 만들거나 고쳤을 수 있을 때 부른다.
+	 */
+	public void recheckLinks() {
+		if (_brokenLinks != null) {
+			_brokenLinks.recheck();
+		}
 	}
 
 	/**

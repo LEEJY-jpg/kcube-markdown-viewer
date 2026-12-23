@@ -14,7 +14,8 @@ An Eclipse plug-in that lets you edit Markdown (`.md`, `.markdown`) files and pr
 - **Preview search**: Press Ctrl/Cmd+F to open the search bar. The search is case-insensitive and supports Korean; use Enter / Shift+Enter to move between matches.
 - **Preview zoom**: Ctrl/Cmd with `+` / `-` or the mouse wheel zooms the Preview from 50% to 300%, including images, math, and diagrams; Ctrl/Cmd+0 resets it. The zoom level is remembered and shared by all previews.
 - **Same font and theme as Source**: The Preview uses the Eclipse text font and switches to a dark theme when the editor background is dark.
-- **Links**: Web links (including `http(s)://` URLs inside code) open in the system browser; links to other files open them in Eclipse (`#L10` jumps to a line).
+- **Links**: Web links (including `http(s)://` URLs inside code) open in the system browser; links to other files open them in Eclipse and jump to the heading (`other.md#heading`) or line (`#L10`). Links to missing files or headings are underlined in red in the Preview and marked with a warning in the Source.
+- **Link editing**: Ctrl/Cmd+click a link in the Source to follow it. Ctrl+Space inside `(...)` completes file names, folders, and headings.
 - **GitHub extensions**: Tables, strikethrough, task lists, alerts (`> [!NOTE]`), and footnotes.
 - **Code highlighting**: Syntax highlighting for code blocks, a copy button, and collapse/expand. Clicking inline code copies it. ```` ```mermaid ```` blocks are drawn as diagrams.
 - **Math**: `$...$`, `$$...$$` and ```` ```math ```` blocks are rendered with KaTeX.
