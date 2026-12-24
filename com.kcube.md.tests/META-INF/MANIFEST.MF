@@ -7,6 +7,9 @@ Bundle-Vendor: KCube
 Fragment-Host: com.kcube.md
 Bundle-RequiredExecutionEnvironment: JavaSE-17
 Automatic-Module-Name: com.kcube.md.tests
-Require-Bundle: org.eclipse.ltk.core.refactoring
+Require-Bundle: org.eclipse.ltk.core.refactoring,
+ org.eclipse.team.core,
+ org.eclipse.egit.core,
+ org.eclipse.jgit
 Import-Package: org.junit.jupiter.api;version="[5.10.0,6.0.0)",
  org.junit.jupiter.api.io;version="[5.10.0,6.0.0)"

@@ -254,6 +254,12 @@
 - In the Split tab and the Markdown Preview view, scrolling the preview scrolls the Source to the same line (`LivePreview.followPreview`).
 - Feedback loops are prevented: JS does not report scrolls to positions set by script, Java accepts reports only while the preview has focus or the mouse, and the Source position reached by following is not sent back to the preview.
 
+### 3.29 Rendered Git compare
+- *Compare with Git (Rendered)* opens a read-only editor (`compare/RenderedCompareEditor`) comparing the chosen commit with the current content, unsaved changes included. The current content is re-read when the editor gets focus again.
+- The history is read through the Team API (`IFileHistoryProvider`), so there is no direct dependency on EGit. Commits are listed newest first, and the newest one is compared initially.
+- `web/js/compare.js`: renders both sources and matches them block by block with a longest common subsequence. Lists, tables, and quotes are compared item by item and row by row; similar blocks get their differing words marked.
+- Limits: images of the old document show the current files. If only something other than text changes (such as an image path), just the block is marked. Code blocks are marked per block and word, not per line.
+
 ## 4. Architecture
 
 ### 4.1 Layout
@@ -273,7 +279,7 @@ kcube-markdown-viewer/
 │   ├── web/                                # existing JS viewer (works offline)
 │   │   ├── viewer.html
 │   │   ├── css/                            # bootstrap, highlight theme, MarkDownViewer.css, viewer.css, export.css (exported files only)
-│   │   ├── js/                             # markdown-it, highlight.js, html.js, frontmatter.js, gfm.js, math.js, viewer.js, search.js, zoom.js, export.js, richcopy.js
+│   │   ├── js/                             # markdown-it, highlight.js, html.js, frontmatter.js, gfm.js, math.js, viewer.js, search.js, zoom.js, export.js, richcopy.js, lightbox.js, toc.js, compare.js
 │   │   └── katex/                          # KaTeX 0.16.11 (min js/css, woff2 fonts)
 │   └── src/com/kcube/md/
 │       ├── editor/
@@ -282,6 +288,7 @@ kcube-markdown-viewer/
 │       │   └── MarkdownEditorContributor.java  # connects global actions
 │       ├── views/
 │       │   └── MarkdownPreviewView.java        # live preview view
+│       ├── compare/                            # Rendered comparison with a Git commit
 │       ├── outline/
 │       │   ├── HeadingParser.java              # parses the heading tree
 │       │   └── MarkdownOutlinePage.java        # Outline view page

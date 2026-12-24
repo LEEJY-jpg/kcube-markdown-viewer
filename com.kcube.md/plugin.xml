@@ -13,6 +13,14 @@
          name="KCube Markdown Viewer"/>
    </extension>
 
+   <!-- 렌더링 비교 (Compare with Git) -->
+   <extension point="org.eclipse.ui.editors">
+      <editor
+         class="com.kcube.md.compare.RenderedCompareEditor"
+         icon="icons/md.png"
+         id="com.kcube.md.compareEditor"
+         name="Markdown Rendered Compare"/>
+   </extension>
    <extension point="org.eclipse.ui.views">
       <category
          id="com.kcube.md.category"
@@ -41,6 +49,11 @@
          description="Copy the rendered document, or the selected lines, to paste into mail, wiki pages, or Word"
          id="com.kcube.md.command.copyRichText"
          name="Copy as Rich Text"/>
+      <command
+         categoryId="com.kcube.md.commands"
+         description="Compare the rendered document with a Git commit"
+         id="com.kcube.md.command.compareRendered"
+         name="Compare with Git (Rendered)"/>
       <command
          categoryId="com.kcube.md.commands"
          description="Rename the heading at the cursor and update the links that point to it"
@@ -316,9 +329,15 @@
                visible="true"/>
             <command commandId="com.kcube.md.command.copyRichText"/>
             <command commandId="com.kcube.md.command.exportHtml"/>
+            <command commandId="com.kcube.md.command.compareRendered"/>
          </menu>
       </menuContribution>
       <menuContribution locationURI="popup:#TextEditorContext?after=additions">
+         <command commandId="com.kcube.md.command.compareRendered">
+            <visibleWhen checkEnabled="false">
+               <reference definitionId="com.kcube.md.editorActive"/>
+            </visibleWhen>
+         </command>
          <command commandId="com.kcube.md.command.formatTable">
             <visibleWhen checkEnabled="false">
                <reference definitionId="com.kcube.md.editorActive"/>
@@ -338,6 +357,21 @@
       <menuContribution
          allPopups="false"
          locationURI="popup:org.eclipse.ui.popup.any?after=additions">
+         <command commandId="com.kcube.md.command.compareRendered">
+            <visibleWhen checkEnabled="false">
+               <with variable="activeMenuSelection">
+                  <count value="1"/>
+                  <iterate ifEmpty="false">
+                     <adapt type="org.eclipse.core.resources.IFile">
+                        <or>
+                           <test property="org.eclipse.core.resources.extension" value="md"/>
+                           <test property="org.eclipse.core.resources.extension" value="markdown"/>
+                        </or>
+                     </adapt>
+                  </iterate>
+               </with>
+            </visibleWhen>
+         </command>
          <command commandId="com.kcube.md.command.checkLinks">
             <visibleWhen checkEnabled="false">
                <with variable="activeMenuSelection">
@@ -407,6 +441,9 @@
             <reference definitionId="com.kcube.md.editorActive"/>
          </activeWhen>
       </handler>
+      <handler
+         class="com.kcube.md.compare.CompareRenderedHandler"
+         commandId="com.kcube.md.command.compareRendered"/>
       <handler
          class="com.kcube.md.edit.RenameHeadingHandler"
          commandId="com.kcube.md.command.renameHeading">

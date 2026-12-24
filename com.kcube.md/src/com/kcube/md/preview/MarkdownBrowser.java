@@ -7,6 +7,7 @@ import java.util.Enumeration;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeoutException;
@@ -159,6 +160,12 @@ public class MarkdownBrowser {
 	/** 사용자가 미리보기를 스크롤하면 맨 위 줄을 받는 처리 (없으면 null) */
 	private DoubleConsumer _scrollHandler;
 
+	/** 비교 기준 원문. null 이면 비교하지 않고 렌더링한다 */
+	private String _diffBase;
+
+	/** 마지막으로 전달한 비교 기준 원문 */
+	private String _appliedDiffBase;
+
 	/** 배율을 파일에 저장하는 지연 작업 */
 	private final Runnable _zoomSaveTask = PreviewZoom::save;
 
@@ -287,6 +294,18 @@ public class MarkdownBrowser {
 		_markdown = markdown == null ? "" : markdown;
 		_baseUri = baseUri == null ? "" : baseUri;
 		apply();
+	}
+
+	/**
+	 * 두 원문을 렌더링한 모양으로 비교해 보여 준다.
+	 *
+	 * @param before   옛 Markdown
+	 * @param markdown 지금 Markdown
+	 * @param baseUri  md 파일 폴더 URI (없으면 빈 문자열)
+	 */
+	public void renderDiff(String before, String markdown, String baseUri) {
+		_diffBase = before;
+		render(markdown, baseUri);
 	}
 
 	/**
@@ -562,10 +581,12 @@ public class MarkdownBrowser {
 			return;
 		}
 		String style = fontScript() + themeScript();
-		if (_markdown.equals(_appliedMarkdown) && _baseUri.equals(_appliedBaseUri) && style.equals(_appliedStyleScript)) {
+		if (_markdown.equals(_appliedMarkdown) && _baseUri.equals(_appliedBaseUri) && style.equals(_appliedStyleScript)
+				&& Objects.equals(_diffBase, _appliedDiffBase)) {
 			return;
 		}
-		String script = style + "renderMarkdown(" + JsUtils.toJsString(_markdown) + "," + JsUtils.toJsString(_baseUri) + ");";
+		String call = _diffBase == null ? "renderMarkdown(" : "renderDiff(" + JsUtils.toJsString(_diffBase) + ",";
+		String script = style + call + JsUtils.toJsString(_markdown) + "," + JsUtils.toJsString(_baseUri) + ");";
 		if (!_browser.execute(script)) {
 			if (_log.isWarnEnabled()) {
 				_log.warn("Failed to execute renderMarkdown script");
@@ -575,6 +596,7 @@ public class MarkdownBrowser {
 		_appliedMarkdown = _markdown;
 		_appliedBaseUri = _baseUri;
 		_appliedStyleScript = style;
+		_appliedDiffBase = _diffBase;
 	}
 
 	/**

@@ -16,6 +16,7 @@ Eclipse에서 Markdown(`.md`, `.markdown`) 파일을 **Source / Preview** 탭으
 - **Quick Outline**: Ctrl/Cmd+O 를 누르고 헤딩 이름 일부를 입력한 뒤 Enter 로 바로 이동합니다.
 - **다이어그램·그림 크게 보기**: Preview 에서 마우스를 올려 ⤢ 를 누릅니다. 휠로 확대하고 끌어서 옮기며, 다이어그램은 SVG·PNG 로 저장합니다.
 - **목차 사이드바**: Preview 오른쪽 위의 ☰ 를 누르면 헤딩 목록이 열리고 보고 있는 헤딩을 표시합니다. Split 탭에서는 Preview 를 스크롤해도 Source 가 따라옵니다.
+- **Git 렌더링 비교**: Markdown > *Compare with Git (Rendered)* (우클릭 메뉴에도 있음)를 누르면 커밋 이후 바뀐 곳을 렌더링한 문서에서 보여 줍니다. 저장하지 않은 변경도 포함하며, 바뀐 블록·목록 항목·표의 행·낱말을 표시하고 비교할 커밋을 고를 수 있습니다. 프로젝트가 Git(EGit)에 연결되어 있어야 합니다.
 - **Preview 검색**: Ctrl/Cmd+F 로 검색바를 열어 대소문자 구분 없이 검색합니다. 한글을 지원하며 Enter / Shift+Enter 로 이동합니다.
 - **Preview 확대/축소**: Ctrl/Cmd 와 `+` / `-` 또는 마우스 휠로 이미지·수식·다이어그램까지 50~300% 로 확대/축소하고, Ctrl/Cmd+0 으로 되돌립니다. 배율은 저장되며 모든 Preview 에 함께 적용됩니다.
 - **Source와 같은 글꼴·테마**: Eclipse 텍스트 글꼴을 Preview에 그대로 적용하고, 에디터 배경이 어두우면 다크 테마로 바뀝니다.

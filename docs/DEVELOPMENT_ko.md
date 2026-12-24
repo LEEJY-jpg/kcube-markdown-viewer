@@ -254,6 +254,12 @@
 - Split 탭과 Markdown Preview 뷰에서 미리보기를 스크롤하면 Source 가 같은 줄로 따라온다 (`LivePreview.followPreview`).
 - 되돌림을 막는다: JS 는 스크립트가 맞춘 위치로의 스크롤을 알리지 않고, Java 는 포커스나 마우스가 미리보기에 있을 때만 받으며, 따라 옮긴 Source 위치는 미리보기로 다시 보내지 않는다.
 
+### 3.29 Git 렌더링 비교
+- *Compare with Git (Rendered)* 는 읽기 전용 편집기(`compare/RenderedCompareEditor`)를 연다. 고른 커밋의 내용과 지금 내용(저장하지 않은 변경 포함)을 비교하며, 편집기에 다시 포커스를 주면 지금 내용을 새로 읽는다.
+- 이력은 Team API(`IFileHistoryProvider`)로 읽으므로 EGit 에 직접 의존하지 않는다. 커밋 시각의 역순으로 나열하고 처음에는 가장 최근 것과 비교한다.
+- `web/js/compare.js`: 두 원문을 각각 렌더링해 블록 단위 최장 공통 부분열로 맞춘다. 목록·표·인용은 항목과 행까지 내려가고, 비슷한 블록끼리는 달라진 낱말을 표시한다.
+- 한계: 옛 문서의 그림은 지금 파일로 보인다. 그림 주소처럼 글자가 아닌 것만 바뀌면 블록만 표시된다. 코드 블록은 줄이 아니라 블록과 낱말 단위로 표시한다.
+
 ## 4. 아키텍처
 
 ### 4.1 구성
@@ -273,7 +279,7 @@ kcube-markdown-viewer/
 │   ├── web/                                # 기존 JS 뷰어 (오프라인 동작)
 │   │   ├── viewer.html
 │   │   ├── css/                            # bootstrap, highlight 테마, MarkDownViewer.css, viewer.css, export.css(내보낸 파일 전용)
-│   │   ├── js/                             # markdown-it, highlight.js, html.js, frontmatter.js, gfm.js, math.js, viewer.js, search.js, zoom.js, export.js, richcopy.js
+│   │   ├── js/                             # markdown-it, highlight.js, html.js, frontmatter.js, gfm.js, math.js, viewer.js, search.js, zoom.js, export.js, richcopy.js, lightbox.js, toc.js, compare.js
 │   │   └── katex/                          # KaTeX 0.16.11 (min js/css, woff2 글꼴)
 │   └── src/com/kcube/md/
 │       ├── editor/
@@ -282,6 +288,7 @@ kcube-markdown-viewer/
 │       │   └── MarkdownEditorContributor.java  # 전역 액션 연결
 │       ├── views/
 │       │   └── MarkdownPreviewView.java        # 실시간 미리보기 뷰
+│       ├── compare/                            # Git 커밋과의 렌더링 비교
 │       ├── outline/
 │       │   ├── HeadingParser.java              # 헤딩 트리 해석
 │       │   └── MarkdownOutlinePage.java        # Outline 뷰 페이지
@@ -357,7 +364,7 @@ kcube-markdown-viewer/
 - `org.eclipse.jface.text`
 - `org.eclipse.core.runtime`
 - `org.eclipse.core.resources`, `org.eclipse.core.filesystem` (링크 파일 열기)
-- `org.eclipse.ltk.core.refactoring` (선택: 이름 변경·이동 때 링크 수정), `org.eclipse.core.filebuffers` (열린 문서의 내용)
+- `org.eclipse.ltk.core.refactoring` (선택: 이름 변경·이동 때 링크 수정), `org.eclipse.core.filebuffers` (열린 문서의 내용), `org.eclipse.team.core` (선택: 렌더링 비교의 커밋 이력)
 - `org.slf4j.api`
 
 ### 4.3 plugin.xml 확장점
