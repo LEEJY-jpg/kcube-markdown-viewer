@@ -18,6 +18,7 @@
 
     <modules>
         <module>com.kcube.md</module>
+        <module>com.kcube.md.tests</module>
         <module>com.kcube.md.feature</module>
         <module>com.kcube.md.update-site</module>
     </modules>

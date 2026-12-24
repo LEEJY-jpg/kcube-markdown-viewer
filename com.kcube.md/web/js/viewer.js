@@ -53,8 +53,8 @@ function highlightCode(str, lang) {
 }
 
 /**
- * markdown-it 인스턴스. html:true 이지만 원시 HTML 은 아래 html_inline/html_block 규칙에서
- * &lt;br&gt; 만 통과시키고 나머지는 이스케이프해 텍스트로 보여준다 (sanitizer 없음).
+ * markdown-it 인스턴스. html:true 이지만 원시 HTML 은 html.js 가 허용한 태그만 통과시키고 나머지는 이스케이프해
+ * 텍스트로 보여준다.
  */
 var md = window.markdownit({
 	html: true,
@@ -63,6 +63,11 @@ var md = window.markdownit({
 	breaks: false,
 	highlight: highlightCode
 });
+
+// 원시 HTML 중 안전한 태그 (html.js)
+if (typeof kcHtml === 'function') {
+	md.use(kcHtml);
+}
 
 // 파일 맨 앞의 front matter 를 표로 (frontmatter.js)
 if (typeof kcFrontMatter === 'function') {
@@ -78,50 +83,6 @@ if (typeof kcGfm === 'function') {
 if (typeof kcMath === 'function') {
 	md.use(kcMath);
 }
-
-/** 허용하는 원시 HTML: 하나 이상의 &lt;br&gt;, &lt;br/&gt;, &lt;br /&gt; (공백 허용) */
-var ALLOWED_HTML = /^(\s*<br\s*\/?>\s*)+$/i;
-
-/**
- * 원시 HTML 에 적은 이름(id, name)을 링크로 가리킬 수 있게, 보이지 않는 표시 자리로 바꾼다.
- * @param {string} html 원시 HTML
- * @returns {string} 이름마다 하나씩의 빈 요소 (없으면 빈 문자열)
- */
-function namedAnchors(html) {
-	var anchors = '';
-	html.replace(/<[a-z][^<>]*?\s(?:id|name)\s*=\s*["']([^"']+)["']/gi, function(tag, name) {
-		anchors += '<span id="' + escapeHtml(name) + '"></span>';
-		return tag;
-	});
-	return anchors;
-}
-
-/**
- * 인라인 원시 HTML 을 렌더링한다. &lt;br&gt; 는 줄바꿈으로, 나머지는 이스케이프한 텍스트로 출력한다.
- * @param {Array} tokens 토큰 목록
- * @param {number} idx 현재 토큰 인덱스
- * @returns {string} 출력 HTML
- */
-md.renderer.rules.html_inline = function(tokens, idx) {
-	var html = tokens[idx].content;
-	return ALLOWED_HTML.test(html) ? '<br>' : namedAnchors(html) + escapeHtml(html);
-};
-
-/**
- * 블록 원시 HTML 을 렌더링한다. &lt;br&gt; 만 있는 줄은 줄바꿈으로, 나머지는 이스케이프해
- * 문단으로 출력한다 (html:false 일 때와 같은 모양).
- * @param {Array} tokens 토큰 목록
- * @param {number} idx 현재 토큰 인덱스
- * @returns {string} 출력 HTML
- */
-md.renderer.rules.html_block = function(tokens, idx) {
-	var html = tokens[idx].content;
-	if (ALLOWED_HTML.test(html)) {
-		return html.match(/<br\s*\/?>/gi).map(function() { return '<br>'; }).join('') + '\n';
-	}
-	var map = tokens[idx].map;
-	return '<p' + (map ? ' data-line="' + map[0] + '"' : '') + '>' + namedAnchors(html) + escapeHtml(html.replace(/\n+$/, '')) + '</p>\n';
-};
 
 /**
  * 인라인 코드를 클릭하면 복사되도록 렌더링한다.
@@ -221,7 +182,9 @@ function renderMarkdown(markdown, baseUri) {
 	var scrollY = window.pageYOffset;
 	currentBaseUri = baseUri || '';
 	sourceLineCount = (markdown || '').split('\n').length;
+	var folds = detailsStates();
 	content.innerHTML = md.render(markdown || '');
+	restoreDetails(folds);
 	linkCodeUrls(content);
 	resolveImages(content, baseUri);
 	if (typeof renderMath === 'function') {
@@ -233,6 +196,63 @@ function renderMarkdown(markdown, baseUri) {
 	}
 	checkLinks();
 	renderMermaidBlocks();
+}
+
+/**
+ * 사용자가 직접 펼치거나 접은 details 를 기억한다.
+ * @returns {Array<{title: string, open: boolean|null}>} 문서 순서의 details 마다 제목과 바꾼 상태 (바꾸지 않았으면 null)
+ */
+function detailsStates() {
+	return Array.prototype.map.call(content.querySelectorAll('details'), function(details) {
+		return { title: detailsTitle(details), open: details.open === details.kcOpen ? null : details.open };
+	});
+}
+
+/**
+ * 다시 렌더링한 본문에 사용자가 바꾼 상태를 되돌린다. 개수나 제목이 다르면 다른 details 로 보고 문서에 적힌 대로 둔다.
+ * @param {Array<{title: string, open: boolean|null}>} states 렌더링 전의 상태
+ */
+function restoreDetails(states) {
+	var all = content.querySelectorAll('details');
+	for (var i = 0; i < all.length; i++) {
+		all[i].kcOpen = all[i].open; // 문서에 적힌 상태
+		if (all.length === states.length && states[i].open !== null && states[i].title === detailsTitle(all[i])) {
+			all[i].open = states[i].open;
+		}
+	}
+}
+
+/**
+ * @param {HTMLElement} details details 요소
+ * @returns {string} 제목 (summary 의 글자)
+ */
+function detailsTitle(details) {
+	var summary = details.querySelector(':scope > summary');
+	return summary ? summary.textContent.trim() : '';
+}
+
+/**
+ * 접힌 details 안에 있으면 모두 펼친다.
+ * @param {Element} element 보여 줄 요소
+ */
+function openDetails(element) {
+	for (var node = closedDetails(element); node; node = closedDetails(node)) {
+		node.open = true;
+	}
+}
+
+/**
+ * @param {Element} element 요소
+ * @returns {Element|null} 이 요소를 가리고 있는 접힌 details. 보이면 null (summary 는 접혀도 보인다)
+ */
+function closedDetails(element) {
+	for (var node = element; node && node !== content; node = node.parentElement) {
+		var parent = node.parentElement;
+		if (parent && parent.tagName === 'DETAILS' && !parent.open && node !== parent.querySelector(':scope > summary')) {
+			return parent;
+		}
+	}
+	return null;
 }
 
 /** mermaid 렌더링 결과(SVG) 캐시. 키는 테마 + 원문이며 같은 원문은 다시 그리지 않는다. */
@@ -518,8 +538,8 @@ function lineAnchors() {
 	var toTop = viewportTop();
 	for (var i = 0; i < elements.length; i++) {
 		var element = elements[i];
-		if (!element.getClientRects().length) {
-			continue; // 숨겨진 블록 (접힌 코드 등)
+		if (!element.getClientRects().length || closedDetails(element)) {
+			continue; // 숨겨진 블록 (접힌 코드, 접힌 details 등)
 		}
 		var line = Number(element.getAttribute('data-line'));
 		var top = toTop(element) + window.pageYOffset;
@@ -614,6 +634,7 @@ function scrollToAnchor(fragment) {
 	var line = /^L?(\d+)(?:-L?\d+)?$/.exec(name);
 	heldAnchor = null;
 	if (target) {
+		openDetails(target);
 		target.scrollIntoView();
 		heldAnchor = { element: target, y: window.pageYOffset };
 	} else if (!name || name.toLowerCase() === 'top') {

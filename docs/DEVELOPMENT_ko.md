@@ -70,6 +70,10 @@
   - 빈 줄과 주석을 뺀 첫 줄이 `이름: 값` 꼴일 때만 front matter 로 보고, 아니면 여는 `---` 는 그대로 구분선이다. Outline, 표 정렬, 편집 단축키, 링크 확인, Source 색이 모두 이 줄들을 건너뛰므로 Java 의 `util/FrontMatter` 와 조건이 같아야 한다.
   - YAML 전체를 해석하지는 않는다. 따옴표와 주석을 빼고, 간단한 목록은 쉼표로 잇고, `|` / `>` 글을 지원한다. 중첩된 값은 쓴 그대로, 항목으로 나눌 수 없으면 원문 그대로 보여 준다.
   - 줄 번호(`data-line`)는 밀리지 않는다. HTML 내보내기는 front matter 의 `title` 을 첫 `h1` 보다 먼저 페이지 제목으로 쓴다.
+- 원시 HTML: `js/html.js` 가 허용한 태그와 속성만 골라 **처음부터 다시 쓴다**. 원문을 그대로 통과시키지 않으므로 스크립트, 이벤트 속성, `class`, `javascript:` 주소가 결과에 들어갈 수 없다.
+  - 주석은 숨기고, 허용하지 않은 태그(`<script>`, `<iframe>`, `<video>` 등)는 글자 그대로 보여 준다. `style` 은 색·정렬·크기 같은 항목만 받고 `url()` 은 받지 않는다. `picture` 는 안의 `img` 만 남긴다.
+  - 허용 목록은 Java 의 `util/HtmlTags` 에도 있다. Outline 과 헤딩 이름이 태그를 걷어 내는 기준이며, 두 목록이 같은지 테스트가 확인한다.
+  - 접힌 `details` 안의 헤딩이나 검색 결과로 이동하면 펼치고, 다시 렌더링해도 사용자가 펼치거나 접은 상태를 지킨다.
 - 목록 글머리: `MarkDownViewer.css` 가 모든 `li` 를 `decimal` 로 만들어 `ul` 에도 번호가 붙던 것을 `viewer.css` 에서 `ul > li { list-style-type: inherit }` 로 바로잡았다.
 
 ### 3.4 Preview 검색
@@ -199,7 +203,7 @@ kcube-markdown-viewer/
 │   ├── web/                                # 기존 JS 뷰어 (오프라인 동작)
 │   │   ├── viewer.html
 │   │   ├── css/                            # bootstrap, highlight 테마, MarkDownViewer.css, viewer.css, export.css(내보낸 파일 전용)
-│   │   ├── js/                             # markdown-it, highlight.js, frontmatter.js, gfm.js, math.js, viewer.js, search.js, zoom.js, export.js
+│   │   ├── js/                             # markdown-it, highlight.js, html.js, frontmatter.js, gfm.js, math.js, viewer.js, search.js, zoom.js, export.js
 │   │   └── katex/                          # KaTeX 0.16.11 (min js/css, woff2 글꼴)
 │   └── src/com/kcube/md/
 │       ├── editor/
@@ -245,10 +249,15 @@ kcube-markdown-viewer/
 │       └── util/
 │           ├── BlockScanner.java               # 인용·목록·코드 블록 해석 (표·헤딩·링크 공용)
 │           ├── FrontMatter.java                # front matter 찾기
+│           ├── HtmlTags.java                   # Preview 가 태그로 처리하는 원시 HTML
 │           ├── JsUtils.java                    # Java 문자열 → JS 리터럴 변환
 │           ├── EditorInputs.java               # md 판별, 이미지 기준 경로
 │           ├── SourceScroll.java               # Source 맨 위 줄 읽기/쓰기 (스크롤 동기화)
 │           └── EditorTheme.java                # 에디터 배경색·다크 여부 (Preview 테마·문법 색 공용)
+├── com.kcube.md.tests/                     # 테스트 (Feature 에 넣지 않음, 7장 참고)
+│   ├── src/com/kcube/md/**/*Test.java      # 화면 없이 도는 테스트
+│   ├── src/com/kcube/md/ui/*UiTest.java    # 워크벤치를 띄우는 테스트 (-Pui-tests)
+│   └── web/*.test.js                       # JS 뷰어 테스트 (Node)
 ├── com.kcube.md.feature/                   # 설치 단위 (Feature)
 │   ├── feature.xml
 │   ├── build.properties
@@ -341,6 +350,10 @@ if (_log.isErrorEnabled()) {
 - 새 프로젝트: File > New > Plug-in Project
 - 실행/디버그: Run As > Eclipse Application (런타임 워크벤치)
 - 배포 빌드: Maven 3.9+ / JDK 17, `mvn clean verify` (8장 참고)
+- 테스트
+  - `mvn clean verify` 는 화면이 필요 없는 테스트까지 돌린다 (CI 와 같다).
+  - `mvn clean verify -Pui-tests` 는 워크벤치를 띄우는 `*UiTest` 도 돌린다. 화면이 있는 환경이 필요하다.
+  - `node --test com.kcube.md.tests/web/*.test.js` 는 JS 뷰어를 브라우저 없이 확인한다 (Node 20 이상, 추가 설치 없음).
 
 ## 8. 배포 — 업데이트 사이트 설치 구조
 
@@ -384,6 +397,7 @@ if (_log.isErrorEnabled()) {
 
 <modules>
   <module>com.kcube.md</module>
+  <module>com.kcube.md.tests</module>
   <module>com.kcube.md.feature</module>
   <module>com.kcube.md.update-site</module>
 </modules>

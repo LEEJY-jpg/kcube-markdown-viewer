@@ -20,6 +20,7 @@ Eclipse에서 Markdown(`.md`, `.markdown`) 파일을 **Source / Preview** 탭으
 - **코드 하이라이트**: 코드 블록 구문 강조, 복사 버튼, 접기/펼치기를 제공합니다. 인라인 코드를 클릭하면 복사됩니다. ```` ```mermaid ```` 블록은 다이어그램으로 그립니다.
 - **수식**: `$...$`, `$$...$$`, ```` ```math ```` 블록을 KaTeX 로 그립니다.
 - **front matter**: 파일 맨 앞의 `---` 사이에 적은 YAML 항목(title, date, tags 등)을 제목이 아니라 표로 보여 줍니다.
+- **HTML 태그**: `<details>`, `<img width>`, `<sub>`, `<kbd>`, `<p align>` 처럼 GitHub 에서 쓰는 안전한 태그를 그대로 표시하고 주석은 숨깁니다. 스크립트는 실행되지 않습니다.
 - **이미지 지원**: md 파일 기준 상대 경로 이미지를 표시합니다.
 - **편집 단축키**: Source 에서 Ctrl/Cmd+B 와 Ctrl/Cmd+I 로 선택한 글자나 커서가 있는 낱말을 굵게·기울임으로 바꾸거나 되돌리고, Ctrl/Cmd+Alt+K 로 링크를 만듭니다. 목록·작업 목록·인용에서 Enter 를 누르면 다음 기호나 번호가 이어지고, 빈 항목에서 누르면 목록이 끝납니다.
 - **표 정렬**: Source 에서 Ctrl/Cmd+Shift+F (또는 Markdown > *Format Table*)를 누르면 커서가 있는 표의 열 너비를 맞춥니다. 한글은 2칸으로 계산합니다. 여러 표를 선택하면 한 번에 맞추며, 저장할 때 자동으로 바꾸지는 않습니다.
@@ -49,6 +50,7 @@ JDK 17 과 Maven 이 필요합니다. Maven Tycho 로 빌드합니다.
 
 ```
 com.kcube.md              플러그인 (에디터, 뷰, web/ 뷰어)
+com.kcube.md.tests        테스트 (배포하지 않음)
 com.kcube.md.feature      Eclipse feature
 com.kcube.md.update-site  p2 업데이트 사이트
 ```

@@ -10,6 +10,7 @@ import java.util.regex.Pattern;
 
 import com.kcube.md.util.BlockScanner;
 import com.kcube.md.util.BlockScanner.Block;
+import com.kcube.md.util.HtmlTags;
 
 /**
  * Markdown 원문에서 헤딩(ATX {@code # 제목}, Setext {@code ===}/{@code ---} 밑줄)을 찾는다. Outline 은 트리로, 링크
@@ -183,13 +184,13 @@ public final class HeadingParser {
 	}
 
 	/**
-	 * 표시용으로 링크·강조·코드 표시를 걷어 낸다.
+	 * 표시용으로 HTML 태그와 링크·강조·코드 표시를 걷어 낸다.
 	 *
 	 * @param text 헤딩 원문
 	 * @return 정리된 텍스트
 	 */
 	private static String clean(String text) {
-		String result = LINK.matcher(text).replaceAll("$1");
+		String result = LINK.matcher(HtmlTags.strip(text)).replaceAll("$1");
 		result = EMPHASIS.matcher(result).replaceAll("");
 		return result.trim();
 	}

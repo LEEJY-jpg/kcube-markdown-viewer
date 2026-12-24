@@ -204,6 +204,7 @@ function selectHit(index, scroll) {
 	var hit = searchHits[index];
 	hit.className = 'kc-hit kc-hit-active';
 	if (scroll !== false) {
+		openDetails(hit);
 		hit.scrollIntoView({ block: 'center' });
 	}
 	updateCount();

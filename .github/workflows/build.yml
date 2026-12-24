@@ -36,6 +36,9 @@ jobs:
             exit 1
           }
 
+      - name: Test the JS viewer
+        run: node --test com.kcube.md.tests/web/*.test.js
+
       - name: Collect artifacts
         run: |
           rc=0

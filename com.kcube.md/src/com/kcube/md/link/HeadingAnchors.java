@@ -11,6 +11,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import com.kcube.md.outline.HeadingParser;
+import com.kcube.md.util.HtmlTags;
 
 /**
  * 문서 안에서 {@code #이름} 링크가 가리킬 수 있는 자리. 헤딩마다 GitHub 방식의 이름(소문자, 문장부호 제거, 공백은 '-')을
@@ -39,8 +40,8 @@ public final class HeadingAnchors {
 	/** 링크 (표시 글만 남긴다) */
 	private static final Pattern LINK = Pattern.compile("\\[([^\\]]*)\\]\\([^)]*\\)");
 
-	/** 줄바꿈 태그 (글자를 남기지 않는다) */
-	private static final Pattern BREAK = Pattern.compile("(?i)<br\\s*/?>");
+	/** 원시 HTML 로 쓴 헤딩. 그룹 1 은 수준, 2 는 안쪽 글 */
+	private static final Pattern HTML_HEADING = Pattern.compile("(?is)<h([1-6])(?:\\s[^<>]*)?>(.*?)</h\\1\\s*>");
 
 	/** 기호 하나로 바뀌어 표시되는 표기 ((c), (r), (tm), 줄표) */
 	private static final Pattern SYMBOL = Pattern.compile("(?i)\\((?:c|r|tm)\\)|(?<!-)-{2,3}(?!-)");
@@ -98,6 +99,9 @@ public final class HeadingAnchors {
 		if (markdown.contains("id") || markdown.contains("name")) {
 			addHtmlNames(markdown);
 		}
+		if (markdown.contains("<h") || markdown.contains("<H")) {
+			addHtmlHeadings(markdown);
+		}
 	}
 
 	/**
@@ -112,6 +116,25 @@ public final class HeadingAnchors {
 			while (m.find()) {
 				_lines.putIfAbsent(m.group(1), i);
 			}
+		}
+	}
+
+	/**
+	 * 원시 HTML 로 쓴 헤딩({@code <h1>제목</h1>})도 가리킬 수 있는 자리로 넣는다.
+	 *
+	 * @param markdown Markdown 원문
+	 */
+	private void addHtmlHeadings(String markdown) {
+		Matcher m = HTML_HEADING.matcher(markdown);
+		int line = 0;
+		int from = 0;
+		while (m.find()) {
+			line += (int) markdown.substring(from, m.start()).chars().filter(c -> c == '\n').count();
+			from = m.start();
+			String name = slugify(HtmlTags.strip(m.group(2)));
+			// 같은 이름의 헤딩이 있으면 뒤의 번호(-1, -2)가 원문만으로는 확실하지 않다
+			_unsure |= _lines.putIfAbsent(name, line) != null;
+			_loose.add(loosen(name));
 		}
 	}
 
@@ -181,13 +204,14 @@ public final class HeadingAnchors {
 	 */
 	static String plainText(String source) {
 		StringBuilder text = new StringBuilder();
-		Matcher m = CODE.matcher(source);
+		String visible = HtmlTags.strip(source);
+		Matcher m = CODE.matcher(visible);
 		int from = 0;
 		while (m.find()) {
-			text.append(stripInline(source.substring(from, m.start()))).append(m.group(2));
+			text.append(stripInline(visible.substring(from, m.start()))).append(m.group(2));
 			from = m.end();
 		}
-		return text.append(stripInline(source.substring(from))).toString().strip();
+		return text.append(stripInline(visible.substring(from))).toString().strip();
 	}
 
 	/**
@@ -197,7 +221,6 @@ public final class HeadingAnchors {
 	private static String stripInline(String source) {
 		String text = IMAGE.matcher(source).replaceAll("");
 		text = LINK.matcher(text).replaceAll("$1");
-		text = BREAK.matcher(text).replaceAll("");
 		text = SYMBOL.matcher(text).replaceAll("\u2013");
 		text = UNDERSCORE.matcher(text).replaceAll("$2");
 		return text.replaceAll("\\*+|~~", "").replaceAll("\\\\(?=\\p{Punct})", "");

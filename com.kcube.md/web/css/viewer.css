@@ -192,6 +192,17 @@ html.kc-dark .MarkDownViewer pre.kc-math-display {
 	margin: 0 0 0.3em;
 }
 
+/* 원시 HTML (html.js). 본문 CSS 가 덮어쓰는 정렬 속성과 bootstrap 이 없앤 접기 표시를 되살린다 */
+.MarkDownViewer :is(p, div, h1, h2, h3, h4, h5, h6, th, td)[align="center" i] { text-align: center; }
+.MarkDownViewer :is(p, div, h1, h2, h3, h4, h5, h6, th, td)[align="right" i] { text-align: right; }
+.MarkDownViewer summary {
+	display: list-item;
+	cursor: pointer;
+}
+.MarkDownViewer details {
+	margin-bottom: 10px;
+}
+
 /* 깨진 링크 (없는 파일이나 헤딩). 이유는 툴팁으로 보여 준다 */
 .MarkDownViewer a.kc-broken {
 	color: #b02a37;

@@ -70,6 +70,10 @@
   - It counts as front matter only if the first line that is not blank or a comment has the form `name: value`; otherwise the opening `---` stays a thematic break. Java's `util/FrontMatter` must use the same condition, because the Outline, table formatting, editing shortcuts, link checks, and Source colors all skip those lines.
   - It is not a full YAML parser: quotes and comments are removed, simple lists are joined with commas, and `|` / `>` text is supported. Nested values are shown as written, and if the block cannot be split into properties the original text is shown.
   - Line numbers (`data-line`) are not shifted. HTML export uses `title` from the front matter as the page title, before the first `h1`.
+- Raw HTML: `js/html.js` picks the allowed tags and attributes and **writes them again from scratch**. The original text is never passed through, so scripts, event attributes, `class`, and `javascript:` addresses cannot reach the page.
+  - Comments are hidden, and tags that are not allowed (`<script>`, `<iframe>`, `<video>`, ...) are shown as text. `style` accepts only properties such as colors, alignment, and sizes, and never `url()`. Of a `picture`, only its `img` is kept.
+  - Java has the same list in `util/HtmlTags`, used to drop tags from the Outline and heading names. A test checks that the two lists match.
+  - Going to a heading or a search match inside a closed `details` opens it, and rendering again keeps what the user opened or closed.
 - List bullets: `MarkDownViewer.css` sets every `li` to `decimal`, which numbered `ul` items too; `viewer.css` fixes it with `ul > li { list-style-type: inherit }`.
 
 ### 3.4 Preview search
@@ -199,7 +203,7 @@ kcube-markdown-viewer/
 │   ├── web/                                # existing JS viewer (works offline)
 │   │   ├── viewer.html
 │   │   ├── css/                            # bootstrap, highlight theme, MarkDownViewer.css, viewer.css, export.css (exported files only)
-│   │   ├── js/                             # markdown-it, highlight.js, frontmatter.js, gfm.js, math.js, viewer.js, search.js, zoom.js, export.js
+│   │   ├── js/                             # markdown-it, highlight.js, html.js, frontmatter.js, gfm.js, math.js, viewer.js, search.js, zoom.js, export.js
 │   │   └── katex/                          # KaTeX 0.16.11 (min js/css, woff2 fonts)
 │   └── src/com/kcube/md/
 │       ├── editor/
@@ -245,10 +249,15 @@ kcube-markdown-viewer/
 │       └── util/
 │           ├── BlockScanner.java               # quotes, lists, and code blocks (tables, headings, links)
 │           ├── FrontMatter.java                # finds the front matter
+│           ├── HtmlTags.java                   # raw HTML that the Preview treats as tags
 │           ├── JsUtils.java                    # Java string → JS literal conversion
 │           ├── EditorInputs.java               # md detection, image base path
 │           ├── SourceScroll.java               # Source top line read/write (scroll sync)
 │           └── EditorTheme.java                # editor background / dark detection (Preview theme and syntax colors)
+├── com.kcube.md.tests/                     # tests (not part of the Feature, see chapter 7)
+│   ├── src/com/kcube/md/**/*Test.java      # tests that need no display
+│   ├── src/com/kcube/md/ui/*UiTest.java    # tests that start a workbench (-Pui-tests)
+│   └── web/*.test.js                       # JS viewer tests (Node)
 ├── com.kcube.md.feature/                   # installation unit (Feature)
 │   ├── feature.xml
 │   ├── build.properties
@@ -341,6 +350,10 @@ if (_log.isErrorEnabled()) {
 - New project: File > New > Plug-in Project
 - Run/debug: Run As > Eclipse Application (runtime workbench)
 - Release build: Maven 3.9+ / JDK 17, `mvn clean verify` (see chapter 8)
+- Tests
+  - `mvn clean verify` also runs the tests that need no display (same as CI).
+  - `mvn clean verify -Pui-tests` adds the `*UiTest` classes, which start a workbench and need a display.
+  - `node --test com.kcube.md.tests/web/*.test.js` checks the JS viewer without a browser (Node 20 or later, nothing to install).
 
 ## 8. Distribution — update-site installation structure
 
@@ -384,6 +397,7 @@ if (_log.isErrorEnabled()) {
 
 <modules>
   <module>com.kcube.md</module>
+  <module>com.kcube.md.tests</module>
   <module>com.kcube.md.feature</module>
   <module>com.kcube.md.update-site</module>
 </modules>

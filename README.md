@@ -20,6 +20,7 @@ An Eclipse plug-in that lets you edit Markdown (`.md`, `.markdown`) files and pr
 - **Code highlighting**: Syntax highlighting for code blocks, a copy button, and collapse/expand. Clicking inline code copies it. ```` ```mermaid ```` blocks are drawn as diagrams.
 - **Math**: `$...$`, `$$...$$` and ```` ```math ```` blocks are rendered with KaTeX.
 - **Front matter**: YAML properties between `---` lines at the top of a file are shown as a table, not as a heading.
+- **HTML tags**: Safe tags used on GitHub, such as `<details>`, `<img width>`, `<sub>`, `<kbd>`, and `<p align>`, are rendered, and comments are hidden. Scripts never run.
 - **Images**: Images with paths relative to the md file are displayed.
 - **Editing shortcuts**: In the Source, Ctrl/Cmd+B and Ctrl/Cmd+I toggle bold and italic on the selection or the word at the cursor, and Ctrl/Cmd+Alt+K makes a link. Enter continues a list, task list, or quote with the next marker or number; Enter on an empty item ends the list.
 - **Table formatting**: Press Ctrl/Cmd+Shift+F in the Source (or Markdown > *Format Table*) to align the columns of the table at the cursor, counting Korean and other wide characters as two columns. Select several tables to align them all. Nothing is reformatted automatically on save.
@@ -49,6 +50,7 @@ See [DEVELOPMENT.md](docs/DEVELOPMENT.md) for the project structure and design.
 
 ```
 com.kcube.md              Plug-in (editor, view, web/ viewer)
+com.kcube.md.tests        Tests (not distributed)
 com.kcube.md.feature      Eclipse feature
 com.kcube.md.update-site  p2 update site
 ```
