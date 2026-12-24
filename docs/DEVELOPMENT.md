@@ -41,7 +41,7 @@
   - Supports save, save as, undo/redo, find, and the dirty (*) indicator.
 - **Preview tab**: loads the JS viewer into an SWT `Browser`.
   - Renders the latest content when switching to the Preview tab.
-  - When a file is opened for the first time, the Preview tab is shown first (the tab order stays Source, Preview, Split).
+  - When a file is opened for the first time, the Preview tab is shown first, unless the preferences (3.20) say otherwise (the tab order stays Source, Preview, Split).
 - **Split tab**: Source on the left, live preview on the right (half and half, adjustable by dragging the divider).
   - It creates no new control: it shares the Source tab's editor control. The tab item's data is the text editor, so editing key bindings and global actions behave exactly as in the Source tab.
   - The right-hand browser is created the first time the Split tab opens, and it tracks the document and scrolling only while the Split tab is active (`LivePreview`, the same 300 ms debounce and scroll sync as the 3.2 view).
@@ -194,13 +194,13 @@
 ### 3.17 Paste and drop (Source)
 - The text viewer of `MarkdownTextEditor` offers each paste to `SmartPaste` first and falls back to the normal paste. Nothing is converted inside code blocks or rules, or in block selection mode.
 - Image files come first, then text, then image data. Programs such as Excel put both text and a picture on the clipboard, so a picture is ignored when there is text.
-- Images are saved in an `images` folder next to the md file (`ImageFiles`). Screenshots are named `image-date-time.png`. A number is added when the name is taken, unless the content is the same, in which case the existing file is used. Files in the same project are not copied but linked with a relative path. Undo reverts the document only; the saved file stays.
+- Images are saved in an `images` folder next to the md file (`ImageFiles`); the folder can be changed in the preferences. Screenshots are named `image-date-time.png`. A number is added when the name is taken, unless the content is the same, in which case the existing file is used. Files in the same project are not copied but linked with a relative path. Undo reverts the document only; the saved file stays.
 - Pasting a single web address over selected text makes a link with the same rules as `LinkHandler`. If the selection is an address or already a link, it is simply replaced.
 - Tab-separated text with at least two rows and two columns, and the same number of cells in every row, becomes a table (`PastedTable`). The first row is the header. If the first cell of every row is empty, it is treated as tab-indented text. Line breaks inside a cell become `<br>` and `|` becomes `\|`. Blank lines separate it from the text around it, and inside a list or quote it stays inside. Nothing is converted inside an existing table.
 - A drop is handled only when every file is an image; other files open in an editor as Eclipse does. It wraps the Eclipse drop handling, so it does not work when text drag and drop is turned off in the preferences.
 
 ### 3.18 Table of contents (Source)
-- Command `com.kcube.md.command.toc` writes a linked list of headings between `<!-- toc -->` and `<!-- tocstop -->` (the same markers as markdown-toc, so lists made by other tools are refreshed too). It never runs on save.
+- Command `com.kcube.md.command.toc` writes a linked list of headings between `<!-- toc -->` and `<!-- tocstop -->` (the same markers as markdown-toc, so lists made by other tools are refreshed too). On save, an existing list is refreshed only when the preference (3.20) is on.
 - `TableOfContents` includes only the headings below it, and leaves out the document title (a single leading H1) and headings inside quotes and lists. Link names come from `HeadingAnchors`, the same as the broken link check. It goes on the next blank line, so the paragraph or code block at the cursor is not split.
 - Without an end marker, the list of `#` links that follows is treated as the table of contents.
 
@@ -209,6 +209,12 @@
 - `Folds` finds the ranges: a heading runs up to the next heading of the same or a higher level, and a block is any multi-line block that `BlockScanner` skips as a whole. Trailing blank lines stay visible, and headings inside quotes and lists are left out.
 - `FoldingUpdater` looks again when typing pauses. A marker that still starts on the same line is resized rather than replaced, so it stays collapsed. The collapsed state is not stored; reopening a file shows everything expanded.
 - With folded text, widget lines differ from document lines. Code that uses widget positions must convert them with `ITextViewerExtension5`.
+
+### 3.20 Preferences
+- Package `prefs`: `SettingsPage` is the page and `SettingsDefaults` holds the defaults. Other code reads values through `Settings` when it needs them. The node is `com.kcube.md`, the same as for the Preview zoom.
+- The first tab and folding apply to editors opened afterwards; the rest applies at once.
+- The image folder must be relative to the document. If imported preferences contain an unusable value, `images` is used.
+- *Preferences...* in the context menu of the Source shows this page too.
 
 ## 4. Architecture
 
@@ -279,6 +285,8 @@ kcube-markdown-viewer/
 │       │   ├── SourceEdits.java                # shared by editing commands (single undo, status line)
 │       │   ├── SmartPaste.java, ImageFiles.java    # paste and drop, saving images
 │       │   └── PastedTable.java                # spreadsheet cells to a table
+│       ├── prefs/
+│       │   └── Settings.java, SettingsDefaults.java, SettingsPage.java # values, defaults, preference page
 │       ├── export/
 │       │   ├── ExportHtmlHandler.java          # Export to HTML command (target and result dialogs)
 │       │   └── HtmlExporter.java               # adds CSS, images, and fonts and writes the HTML file
@@ -310,12 +318,16 @@ kcube-markdown-viewer/
 - `org.eclipse.jface.text`
 - `org.eclipse.core.runtime`
 - `org.eclipse.core.resources`, `org.eclipse.core.filesystem` (opening linked files)
+- `org.eclipse.ltk.core.refactoring` (optional: link updates on rename and move), `org.eclipse.core.filebuffers` (content of open documents)
 - `org.slf4j.api`
 
 ### 4.3 plugin.xml extension points
 - `org.eclipse.ui.editors` — registers the multi-page editor (`extensions="md,markdown"`)
 - `org.eclipse.ui.views` — registers the Markdown category and the Preview view
 - `org.eclipse.ui.commands`, `org.eclipse.ui.menus`, `org.eclipse.ui.handlers` — commands with their menu and toolbar entries. Source editing commands add shortcuts with `org.eclipse.ui.contexts` and `org.eclipse.ui.bindings`; they share the visibility condition `com.kcube.md.editorActive` from `org.eclipse.core.expressions.definitions`
+- `org.eclipse.ui.editors.annotationTypes` and the marker extension points — broken link markers
+- `org.eclipse.ltk.core.refactoring.renameParticipants`, `moveParticipants` — link updates on rename and move
+- `org.eclipse.ui.preferencePages`, `org.eclipse.ui.keywords`, `org.eclipse.core.runtime.preferences` — preference page and defaults
 
 ### 4.4 Java ↔ JS integration rules
 - JS entry points (called from Java with `browser.execute`): `renderMarkdown(markdown, baseUri)`, `applyFont(family, sizePx)`, `applyTheme(dark, background)`, `openSearch()`, `scrollToLine(line)`, `setZoom(percent)`, `stepZoom(direction, source)`, `exportHtml(token, markdown, baseUri)`, `scrollToAnchor(fragment)`, `showBrokenLinks(baseUri, hrefs, reasons)`; `getTopLine()` is read with `browser.evaluate`

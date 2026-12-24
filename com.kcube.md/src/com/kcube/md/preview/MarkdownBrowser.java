@@ -40,6 +40,7 @@ import org.osgi.framework.FrameworkUtil;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.kcube.md.prefs.Settings;
 import com.kcube.md.util.EditorTheme;
 import com.kcube.md.util.JsUtils;
 
@@ -596,7 +597,7 @@ public class MarkdownBrowser {
 		new BrowserFunction(_browser, "kcEditSource") {
 			@Override
 			public Object function(Object[] arguments) {
-				if (_editHandler != null && arguments.length > 1 && arguments[0] instanceof Number line
+				if (_editHandler != null && Settings.doubleClick() && arguments.length > 1 && arguments[0] instanceof Number line
 						&& arguments[1] instanceof String word) {
 					// Edge 는 콜백 안에서 탭을 바꾸면 교착될 수 있어 콜백이 끝난 뒤에 연다
 					_browser.getDisplay().asyncExec(() -> {

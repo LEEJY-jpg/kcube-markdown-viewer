@@ -30,6 +30,7 @@ import com.kcube.md.link.AnchorRevealer;
 import com.kcube.md.link.LinkOpener;
 import com.kcube.md.outline.MarkdownHeading;
 import com.kcube.md.outline.MarkdownOutlinePage;
+import com.kcube.md.prefs.Settings;
 import com.kcube.md.preview.LivePreview;
 import com.kcube.md.preview.MarkdownBrowser;
 import com.kcube.md.util.EditorInputs;
@@ -94,7 +95,7 @@ public class MarkdownMultiPageEditor extends MultiPageEditorPart implements Anch
 	}
 
 	/**
-	 * Source / Preview / Split 페이지를 만든다.
+	 * Source / Preview / Split 페이지를 만들고, 설정한 탭을 먼저 보여 준다.
 	 */
 	@Override
 	protected void createPages() {
@@ -102,9 +103,12 @@ public class MarkdownMultiPageEditor extends MultiPageEditorPart implements Anch
 		createPreviewPage();
 		createSplitPage();
 		setPartName(getEditorInput().getName());
-		// 파일을 처음 열면 Preview 탭을 먼저 보여 준다.
-		if (_preview != null) {
+		// 정하지 않으면 이클립스가 Source 탭을 보여 준다
+		Settings.Tab tab = Settings.firstTab();
+		if (tab == Settings.Tab.PREVIEW && _preview != null) {
 			setActivePage(_previewIndex);
+		} else if (tab == Settings.Tab.SPLIT && _splitIndex >= 0) {
+			setActivePage(_splitIndex);
 		}
 	}
 

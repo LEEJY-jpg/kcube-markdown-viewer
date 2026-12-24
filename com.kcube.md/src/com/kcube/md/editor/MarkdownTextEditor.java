@@ -1,8 +1,11 @@
 package com.kcube.md.editor;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.ListResourceBundle;
 
 import org.eclipse.core.runtime.CoreException;
+import org.eclipse.core.runtime.IProgressMonitor;
 import org.eclipse.jface.action.Action;
 import org.eclipse.jface.action.IAction;
 import org.eclipse.jface.text.source.ISourceViewer;
@@ -24,7 +27,9 @@ import org.eclipse.ui.texteditor.ITextEditorActionDefinitionIds;
 
 import com.kcube.md.edit.SmartPaste;
 import com.kcube.md.edit.TableCells;
+import com.kcube.md.edit.TocHandler;
 import com.kcube.md.link.BrokenLinkMarker;
+import com.kcube.md.prefs.Settings;
 import com.kcube.md.source.FoldingUpdater;
 import com.kcube.md.source.MarkdownColors;
 import com.kcube.md.source.MarkdownPartitions;
@@ -236,7 +241,9 @@ public class MarkdownTextEditor extends TextEditor {
 		_folding.addSummarizableAnnotationType(BrokenLinkMarker.ANNOTATION_TYPE);
 		_folding.install();
 		new FoldingUpdater(viewer);
-		viewer.doOperation(ProjectionViewer.TOGGLE);
+		if (Settings.folding()) {
+			viewer.doOperation(ProjectionViewer.TOGGLE);
+		}
 	}
 
 	/**
@@ -260,6 +267,29 @@ public class MarkdownTextEditor extends TextEditor {
 			_folding = null;
 		}
 		super.dispose();
+	}
+
+	/**
+	 * 저장한다. 설정했으면 먼저 목차를 새로 고친다.
+	 *
+	 * @param monitor 진행 상황
+	 */
+	@Override
+	public void doSave(IProgressMonitor monitor) {
+		if (Settings.tocOnSave()) {
+			TocHandler.refresh(this);
+		}
+		super.doSave(monitor);
+	}
+
+	/**
+	 * @return 오른쪽 클릭 메뉴의 Preferences 에 보일 설정 화면. 이 플러그인의 화면을 앞에 둔다
+	 */
+	@Override
+	protected String[] collectContextMenuPreferencePages() {
+		List<String> pages = new ArrayList<>(List.of(super.collectContextMenuPreferencePages()));
+		pages.add(0, Settings.PAGE_ID);
+		return pages.toArray(String[]::new);
 	}
 
 	/**

@@ -109,6 +109,24 @@
       <persistent value="false"/>
    </extension>
 
+   <!-- Window > Preferences 의 설정 화면 -->
+   <extension point="org.eclipse.ui.preferencePages">
+      <page
+         class="com.kcube.md.prefs.SettingsPage"
+         id="com.kcube.md.preferences"
+         name="KCube Markdown Viewer">
+         <keywordReference id="com.kcube.md.markdown"/>
+      </page>
+   </extension>
+   <extension point="org.eclipse.ui.keywords">
+      <keyword
+         id="com.kcube.md.markdown"
+         label="markdown md preview image toc folding"/>
+   </extension>
+   <extension point="org.eclipse.core.runtime.preferences">
+      <initializer class="com.kcube.md.prefs.SettingsDefaults"/>
+   </extension>
+
    <!-- 파일 이름을 바꾸거나 옮기면 링크도 고친다. org.eclipse.ltk.core.refactoring 이 없는 이클립스에서는 무시된다 -->
    <extension point="org.eclipse.ltk.core.refactoring.renameParticipants">
       <renameParticipant

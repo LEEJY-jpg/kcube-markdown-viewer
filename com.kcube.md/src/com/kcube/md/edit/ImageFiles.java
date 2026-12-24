@@ -19,14 +19,12 @@ import org.eclipse.core.resources.ResourcesPlugin;
 import org.eclipse.core.runtime.CoreException;
 
 import com.kcube.md.link.LinkTarget;
+import com.kcube.md.prefs.Settings;
 
 /**
- * 붙여 넣거나 끌어다 놓은 이미지를 문서 옆의 폴더에 저장하고, 문서에 넣을 이미지 문법을 만든다.
+ * 붙여 넣거나 끌어다 놓은 이미지를 설정한 폴더(기본은 문서 옆의 images)에 저장하고, 문서에 넣을 이미지 문법을 만든다.
  */
 final class ImageFiles {
-
-	/** 이미지를 저장하는 폴더 이름 (md 파일이 있는 폴더 기준) */
-	static final String FOLDER = "images";
 
 	/** Preview 가 보여 줄 수 있는 이미지 파일 */
 	private static final Pattern IMAGE = Pattern.compile("(?i).+\\.(?:png|jpe?g|gif|svg|webp|bmp|ico|avif)");
@@ -115,7 +113,7 @@ final class ImageFiles {
 	 * @throws CoreException 워크스페이스에 반영할 수 없는 경우
 	 */
 	private static Path save(Path base, String name, byte[] content) throws IOException, CoreException {
-		Path folder = Files.createDirectories(base.resolve(FOLDER));
+		Path folder = Files.createDirectories(base.resolve(Settings.imageFolder()).normalize());
 		int dot = name.lastIndexOf('.');
 		for (int i = 0;; i++) {
 			Path file = folder.resolve(i == 0 ? name : name.substring(0, dot) + "-" + i + name.substring(dot));

@@ -82,6 +82,17 @@ public final class TableOfContents {
 	}
 
 	/**
+	 * 문서에 있는 목차만 새로 고친다.
+	 *
+	 * @param lines 원문 줄 목록 (줄바꿈 문자 제외)
+	 * @return 바꾼 줄 목록. 목차가 없거나 넣을 헤딩이 없으면 받은 목록 그대로
+	 */
+	public static List<String> refresh(List<String> lines) {
+		List<String> updated = find(lines, new BlockScanner(lines), 0, START_LINE) < 0 ? null : update(lines, 0);
+		return updated == null ? lines : updated;
+	}
+
+	/**
 	 * @param lines   원문 줄 목록
 	 * @param scanner 줄 해석기
 	 * @param from    찾기 시작할 줄 번호

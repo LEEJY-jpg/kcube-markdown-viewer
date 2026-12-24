@@ -49,4 +49,27 @@ public class TocHandler extends AbstractHandler {
 		}
 		return null;
 	}
+
+	/**
+	 * 문서에 목차가 있고 헤딩과 다르면 새로 고친다. 없으면 넣지 않는다.
+	 *
+	 * @param editor 텍스트 에디터
+	 */
+	public static void refresh(ITextEditor editor) {
+		IDocument document = SourceEdits.document(editor);
+		if (document == null) {
+			return;
+		}
+		try {
+			List<String> lines = SourceLines.of(document);
+			List<String> updated = TableOfContents.refresh(lines);
+			if (!updated.equals(lines)) {
+				SourceEdits.apply(editor, target -> SourceEdits.replaceLines(target, 0, lines, updated));
+			}
+		} catch (BadLocationException e) {
+			if (_log.isErrorEnabled()) {
+				_log.error("Failed to update the table of contents", e);
+			}
+		}
+	}
 }

@@ -54,6 +54,7 @@ KCube Markdown Viewer lets you edit Markdown (`.md`, `.markdown`) files in Eclip
 - Insert a table of contents and update it later
 - Find broken links in all Markdown files of a project and list them in the Problems view
 - Markdown links are updated when you rename or move files and folders
+- Preferences for the first tab, the image folder, folding, and updating the table of contents on save
 - Editing shortcuts in the Source: bold (Ctrl/Cmd+B), italic (Ctrl/Cmd+I), link (Ctrl/Cmd+Alt+K), and Enter to continue lists
 - Align table columns with a shortcut (Ctrl/Cmd+Shift+F), including tables with Korean or other wide characters
 - Export to a single HTML file with images, diagrams, and math included, ready to share or print to PDF

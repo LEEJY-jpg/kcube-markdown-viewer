@@ -41,7 +41,7 @@
   - 저장, 다른 이름으로 저장, Undo/Redo, 찾기, dirty(*) 표시 지원
 - **Preview 탭**: SWT `Browser`에 JS 뷰어 로드
   - Preview 탭으로 전환될 때 최신 내용으로 렌더링
-  - 파일을 처음 열면 Preview 탭을 먼저 표시 (탭 순서는 Source, Preview, Split 으로 유지)
+  - 파일을 처음 열면 Preview 탭을 먼저 표시. 설정(3.20)으로 바꿀 수 있다 (탭 순서는 Source, Preview, Split 으로 유지)
 - **Split 탭**: 왼쪽 Source, 오른쪽 실시간 미리보기 (반반, 경계선 드래그로 조절)
   - 새 컨트롤을 만들지 않고 Source 탭의 에디터 컨트롤을 공유한다. 탭 항목 데이터에 텍스트 에디터를 넣어 Split 탭에서도 편집 단축키·전역 액션이 Source 탭과 똑같이 동작한다.
   - 오른쪽 브라우저는 처음 Split 탭을 열 때 만들고, Split 탭에 있는 동안만 문서·스크롤을 추적한다 (`LivePreview`, 3.2 뷰와 같은 300ms 디바운스·스크롤 동기화).
@@ -194,13 +194,13 @@
 ### 3.17 붙여넣기와 끌어다 놓기 (Source)
 - `MarkdownTextEditor` 의 텍스트 뷰어가 붙여넣기를 `SmartPaste` 에 먼저 넘긴다. 바꿀 것이 없으면 보통의 붙여넣기를 한다. 코드 블록·구분선 안과 블록 선택 모드에서는 바꾸지 않는다.
 - 순서는 이미지 파일, 글, 이미지다. 엑셀처럼 글과 그림을 함께 넣는 프로그램이 많으므로 글이 있으면 그림은 쓰지 않는다.
-- 이미지는 md 파일 옆 `images` 폴더에 저장한다 (`ImageFiles`). 갈무리한 화면은 `image-날짜-시각.png` 이고, 이름이 겹치면 번호를 붙이되 내용까지 같으면 있던 파일을 쓴다. 같은 프로젝트 안의 파일은 복사하지 않고 상대 경로로 가리킨다. 실행 취소는 문서만 되돌리고 저장한 파일은 남긴다.
+- 이미지는 md 파일 옆 `images` 폴더(설정으로 바꿀 수 있다)에 저장한다 (`ImageFiles`). 갈무리한 화면은 `image-날짜-시각.png` 이고, 이름이 겹치면 번호를 붙이되 내용까지 같으면 있던 파일을 쓴다. 같은 프로젝트 안의 파일은 복사하지 않고 상대 경로로 가리킨다. 실행 취소는 문서만 되돌리고 저장한 파일은 남긴다.
 - 고른 글자에 웹 주소 하나를 붙여 넣으면 `LinkHandler` 와 같은 규칙으로 링크를 만든다. 고른 글자가 주소이거나 이미 링크면 그냥 바꿔 넣는다.
 - 탭으로 나눈 글이 두 줄·두 칸 이상이고 줄마다 칸 수가 같으면 표로 바꾼다 (`PastedTable`). 첫 줄이 머리글이다. 첫 칸이 모두 비었으면 탭으로 들여쓴 글로 본다. 칸 안의 줄바꿈은 `<br>`, `|` 는 `\|` 로 쓴다. 앞뒤 글과 빈 줄로 나누고, 목록·인용 안에서는 그 안에 넣는다. 이미 있는 표 안에서는 바꾸지 않는다.
 - 끌어다 놓기는 모두 이미지 파일일 때만 받고, 다른 파일은 이클립스가 하던 대로 에디터에서 연다. 이클립스의 놓기 처리를 감싸는 방식이라, 텍스트 끌어다 놓기 설정이 꺼져 있으면 동작하지 않는다.
 
 ### 3.18 목차 (Source)
-- 명령 `com.kcube.md.command.toc` 이 `<!-- toc -->` 와 `<!-- tocstop -->` 사이에 헤딩 링크 목록을 넣는다 (markdown-toc 과 같은 표시라 다른 도구로 만든 목차도 새로 고친다). 저장할 때 자동으로 바꾸지는 않는다.
+- 명령 `com.kcube.md.command.toc` 이 `<!-- toc -->` 와 `<!-- tocstop -->` 사이에 헤딩 링크 목록을 넣는다 (markdown-toc 과 같은 표시라 다른 도구로 만든 목차도 새로 고친다). 저장할 때는 설정(3.20)을 켰을 때만, 이미 있는 목차를 새로 고친다.
 - `TableOfContents` 는 목차 아래의 헤딩만 넣고, 문서 제목(하나뿐인 첫 H1)과 인용·목록 안의 헤딩은 뺀다. 링크 이름은 `HeadingAnchors` 를 써서 깨진 링크 확인과 같다. 커서가 있는 문단이나 코드 블록을 가르지 않도록 그 뒤의 빈 줄에 넣는다.
 - 끝 표시가 없으면 이어지는 `#` 링크 목록까지를 목차로 보고 바꾼다.
 
@@ -209,6 +209,12 @@
 - `Folds` 가 범위를 찾는다: 헤딩은 같거나 높은 수준의 다음 헤딩 앞까지, 블록은 `BlockScanner` 가 통째로 넘기는 여러 줄 블록. 끝의 빈 줄은 접지 않고, 인용·목록 안의 헤딩은 뺀다.
 - `FoldingUpdater` 는 입력이 멈추면 다시 찾는다. 같은 줄에서 시작하는 표시는 지우지 않고 길이만 바꿔 접힌 상태를 지킨다. 접힌 상태는 저장하지 않으므로 파일을 다시 열면 모두 펼쳐진다.
 - 접히면 화면의 줄과 문서의 줄이 다르다. 위젯 위치를 쓰는 코드는 `ITextViewerExtension5` 로 바꿔서 쓴다.
+
+### 3.20 설정
+- `prefs` 패키지. `SettingsPage` 가 화면, `SettingsDefaults` 가 기본값이고, 쓰는 곳은 `Settings` 로 그때그때 읽는다. 노드는 Preview 배율과 같은 `com.kcube.md` 다.
+- 먼저 보일 탭과 접기는 다음에 여는 에디터부터, 나머지는 바로 적용된다.
+- 이미지 폴더는 문서 기준의 상대 경로만 받는다. 가져온 설정에 쓸 수 없는 값이 있으면 `images` 를 쓴다.
+- Source 의 오른쪽 클릭 메뉴 *Preferences...* 에도 이 화면이 나온다.
 
 ## 4. 아키텍처
 
@@ -279,6 +285,8 @@ kcube-markdown-viewer/
 │       │   ├── SourceEdits.java                # 편집 명령 공용 (한 번에 되돌리기, 상태 줄)
 │       │   ├── SmartPaste.java, ImageFiles.java    # 붙여넣기·끌어다 놓기, 이미지 저장
 │       │   └── PastedTable.java                # 스프레드시트 셀을 표로
+│       ├── prefs/
+│       │   └── Settings.java, SettingsDefaults.java, SettingsPage.java # 설정값, 기본값, 설정 화면
 │       ├── export/
 │       │   ├── ExportHtmlHandler.java          # HTML 내보내기 명령 (저장 위치·결과 대화상자)
 │       │   └── HtmlExporter.java               # 본문에 CSS·이미지·글꼴을 넣어 HTML 파일로 저장
@@ -310,12 +318,16 @@ kcube-markdown-viewer/
 - `org.eclipse.jface.text`
 - `org.eclipse.core.runtime`
 - `org.eclipse.core.resources`, `org.eclipse.core.filesystem` (링크 파일 열기)
+- `org.eclipse.ltk.core.refactoring` (선택: 이름 변경·이동 때 링크 수정), `org.eclipse.core.filebuffers` (열린 문서의 내용)
 - `org.slf4j.api`
 
 ### 4.3 plugin.xml 확장점
 - `org.eclipse.ui.editors` — 멀티탭 에디터 등록 (`extensions="md,markdown"`)
 - `org.eclipse.ui.views` — Markdown 카테고리 및 Preview 뷰 등록
 - `org.eclipse.ui.commands`, `org.eclipse.ui.menus`, `org.eclipse.ui.handlers` — 명령과 메뉴·툴바. Source 편집 명령은 `org.eclipse.ui.contexts`, `org.eclipse.ui.bindings` 로 단축키를 더한다. 표시 조건은 `org.eclipse.core.expressions.definitions` 의 `com.kcube.md.editorActive` 를 함께 쓴다
+- `org.eclipse.ui.editors.annotationTypes` 와 마커 확장점 — 깨진 링크 표시
+- `org.eclipse.ltk.core.refactoring.renameParticipants`, `moveParticipants` — 이름 변경·이동 때 링크 수정
+- `org.eclipse.ui.preferencePages`, `org.eclipse.ui.keywords`, `org.eclipse.core.runtime.preferences` — 설정 화면과 기본값
 
 ### 4.4 Java ↔ JS 연동 규칙
 - JS 진입점 (Java 에서 `browser.execute` 로 호출): `renderMarkdown(markdown, baseUri)`, `applyFont(family, sizePx)`, `applyTheme(dark, background)`, `openSearch()`, `scrollToLine(line)`, `setZoom(percent)`, `stepZoom(direction, source)`, `exportHtml(token, markdown, baseUri)`, `scrollToAnchor(fragment)`, `showBrokenLinks(baseUri, hrefs, reasons)`. `getTopLine()` 은 `browser.evaluate` 로 읽는다
