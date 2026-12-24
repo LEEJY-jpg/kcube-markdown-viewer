@@ -94,7 +94,7 @@
 
 ### 3.5 Preview font
 - The Preview uses the same font as the Source tab, i.e. the Eclipse text font (`JFaceResources.TEXT_FONT`).
-- Java passes the font name and size (converted from pt to CSS px using the display DPI) with `applyFont(family, sizePx)` before each rendering.
+- Java passes the font name and size (converted from pt to CSS px using the display DPI) with `applyFont(family, sizePx)` before each rendering. The viewer replaces its font style only when it differs, because replacing it restyles the whole document.
 - Headings are sized relative to the body (h1 1.6em, h2 1.4em, h3 1.25em, h4 1.1em); code blocks and inline code use the body size.
 - When the text font is changed in Preferences, the Preview is updated immediately.
 

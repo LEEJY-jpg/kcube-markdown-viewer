@@ -137,6 +137,21 @@ class RenderUiTest {
 		assertEquals(patched, browser.evaluate("return content.innerHTML;"));
 	}
 
+	/** 다시 렌더링해도 글꼴이 그대로면 스타일을 다시 넣지 않고, 글꼴이 바뀌면 바로 반영한다 */
+	@Test
+	void keepsUnchangedFontStyle() throws Exception {
+		_ws.open(_ws.file("a.md", document(3)), Workspace.SPLIT);
+		Browser browser = _ws.browser();
+		waitForText(browser, "마지막 글");
+		browser.execute("window.kcStyle = document.getElementById('eclipse-font').firstChild;");
+		_ws.document().replace(_ws.document().getLength(), 0, "\n덧붙인 글\n");
+		waitForText(browser, "덧붙인 글");
+		assertEquals(Boolean.TRUE, browser.evaluate("return document.getElementById('eclipse-font').firstChild === kcStyle;"),
+				"font style kept");
+		browser.execute("applyFont('Courier', 30);");
+		assertEquals("30px", browser.evaluate("return getComputedStyle(content).fontSize;"), "new font applied");
+	}
+
 	/** 위쪽에 줄을 넣거나 빼도 Source 와 미리보기의 줄이 맞고, 보관한 블록 위치가 새로 잰 것과 같다 */
 	@Test
 	void scrollFollowsAfterEdits() throws Exception {

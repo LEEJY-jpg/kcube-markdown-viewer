@@ -94,7 +94,7 @@
 
 ### 3.5 Preview 글꼴
 - Preview 는 Source 탭과 같은 글꼴, 즉 Eclipse 텍스트 글꼴(`JFaceResources.TEXT_FONT`)을 사용한다.
-- Java 가 렌더링 전마다 `applyFont(family, sizePx)` 로 글꼴 이름과 크기(화면 DPI 로 pt → CSS px 환산)를 전달한다.
+- Java 가 렌더링 전마다 `applyFont(family, sizePx)` 로 글꼴 이름과 크기(화면 DPI 로 pt → CSS px 환산)를 전달한다. 다시 넣으면 문서 전체의 스타일을 다시 계산하므로, 뷰어는 내용이 달라진 때만 글꼴 스타일을 바꾼다.
 - 제목은 본문 기준 상대 크기(h1 1.6em, h2 1.4em, h3 1.25em, h4 1.1em), 코드 블록·인라인 코드는 본문과 같은 크기를 쓴다.
 - Preferences 에서 텍스트 글꼴을 바꾸면 Preview 에도 즉시 반영된다.
 
