@@ -14,6 +14,7 @@ import org.eclipse.jface.text.BadLocationException;
 import org.eclipse.jface.text.IDocument;
 import org.eclipse.jface.text.ITextViewer;
 import org.eclipse.jface.text.ITextViewerExtension5;
+import org.eclipse.jface.text.TextUtilities;
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.SWTException;
 import org.eclipse.swt.custom.StyledText;
@@ -40,6 +41,7 @@ import com.kcube.md.util.SourceScroll;
  * <ul>
  * <li>이미지(화면 갈무리, 이미지 파일) → 파일로 저장하고 이미지 문법</li>
  * <li>글자를 고른 채 붙여 넣은 웹 주소 → 링크</li>
+ * <li>스프레드시트에서 복사한 셀 → 표</li>
  * </ul>
  * 바꿀 것이 없으면 아무것도 하지 않고, 부른 쪽이 보통의 붙여넣기를 한다. 코드 블록 안에서는 바꾸지 않는다.
  */
@@ -113,7 +115,8 @@ public final class SmartPaste {
 				return insertImages(editor, selection, images, null);
 			}
 			if (clip.text() != null && !clip.text().isBlank()) {
-				return pasteUrl(editor, viewer.getDocument(), selection, clip.text().trim());
+				return pasteUrl(editor, viewer.getDocument(), selection, clip.text().trim())
+						|| pasteTable(editor, viewer.getDocument(), selection, clip.text());
 			}
 			return clip.image() != null && insertImages(editor, selection, List.of(), clip.image());
 		} catch (BadLocationException e) {
@@ -247,6 +250,31 @@ public final class SmartPaste {
 			address = address.replace("(", "%28").replace(")", "%29");
 		}
 		return LinkHandler.link(editor, document, selection.x, selection.y, address) == null;
+	}
+
+	/**
+	 * 스프레드시트에서 복사한 셀을 표로 넣고, 표 뒤에 커서를 둔다.
+	 *
+	 * @param editor    텍스트 에디터
+	 * @param document  문서
+	 * @param selection 바꿀 영역 (시작, 길이)
+	 * @param text      붙여 넣은 글
+	 * @return 표를 넣었으면 true. 셀이 아니거나 다른 표 안이면 false
+	 * @throws BadLocationException 위치가 문서를 벗어난 경우
+	 */
+	private static boolean pasteTable(ITextEditor editor, IDocument document, Point selection, String text)
+			throws BadLocationException {
+		List<String> lines = PastedTable.lines(text);
+		String table = lines == null ? null
+				: PastedTable.fit(document, selection.x, selection.y, lines, TextUtilities.getDefaultLineDelimiter(document));
+		if (table == null) {
+			return false;
+		}
+		if (SourceEdits.apply(editor, target -> target.replace(selection.x, selection.y, table))) {
+			int end = table.lastIndexOf(lines.get(lines.size() - 1)) + lines.get(lines.size() - 1).length();
+			editor.selectAndReveal(selection.x + end, 0);
+		}
+		return true;
 	}
 
 	/**

@@ -190,6 +190,7 @@
 - Image files come first, then text, then image data. Programs such as Excel put both text and a picture on the clipboard, so a picture is ignored when there is text.
 - Images are saved in an `images` folder next to the md file (`ImageFiles`). Screenshots are named `image-date-time.png`. A number is added when the name is taken, unless the content is the same, in which case the existing file is used. Files in the same project are not copied but linked with a relative path. Undo reverts the document only; the saved file stays.
 - Pasting a single web address over selected text makes a link with the same rules as `LinkHandler`. If the selection is an address or already a link, it is simply replaced.
+- Tab-separated text with at least two rows and two columns, and the same number of cells in every row, becomes a table (`PastedTable`). The first row is the header. If the first cell of every row is empty, it is treated as tab-indented text. Line breaks inside a cell become `<br>` and `|` becomes `\|`. Blank lines separate it from the text around it, and inside a list or quote it stays inside. Nothing is converted inside an existing table.
 - A drop is handled only when every file is an image; other files open in an editor as Eclipse does. It wraps the Eclipse drop handling, so it does not work when text drag and drop is turned off in the preferences.
 
 ## 4. Architecture
@@ -251,7 +252,8 @@ kcube-markdown-viewer/
 │       │   ├── ListContinuation.java           # Enter in lists and quotes
 │       │   ├── SourceLines.java                # editable text of a line (no markers or code)
 │       │   ├── SourceEdits.java                # shared by editing commands (single undo, status line)
-│       │   └── SmartPaste.java, ImageFiles.java    # paste and drop, saving images
+│       │   ├── SmartPaste.java, ImageFiles.java    # paste and drop, saving images
+│       │   └── PastedTable.java                # spreadsheet cells to a table
 │       ├── export/
 │       │   ├── ExportHtmlHandler.java          # Export to HTML command (target and result dialogs)
 │       │   └── HtmlExporter.java               # adds CSS, images, and fonts and writes the HTML file

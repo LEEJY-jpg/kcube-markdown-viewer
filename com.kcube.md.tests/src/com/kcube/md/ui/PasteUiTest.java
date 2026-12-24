@@ -69,6 +69,21 @@ class PasteUiTest {
 		assertEquals("| a |\n|---|\n| [b](http://c?d%7Ce)‸ |\n", paste("| a |\n|---|\n| ‸b‸ |\n", "http://c?d|e"));
 	}
 
+	/** 스프레드시트의 셀은 표가 되고, 앞뒤 글과 빈 줄로 나뉜다 */
+	@Test
+	void cells() {
+		String cells = "이름\t값\r\n가\t1|2\r\n";
+		String table = "| 이름 | 값   |\n| ---- | ---- |\n| 가   | 1\\|2 |";
+		assertEquals(table + "‸", paste("‸", cells));
+		assertEquals("앞\n\n" + table + "‸\n\n뒤", paste("앞‸\n뒤", cells));
+		assertEquals("앞\n\n" + table + "‸\n\n뒤", paste("앞\n‸\n뒤", cells));
+		assertEquals("앞\n\n" + table + "‸\n\n뒤", paste("앞‸x‸뒤", cells));
+		assertEquals("- 항목\n\n  " + table.replace("\n", "\n  ") + "‸\n", paste("- 항목‸\n", cells));
+		assertEquals("> " + table.replace("\n", "\n> ") + "‸\n", paste("> ‸\n", cells));
+		assertEquals(null, paste("| a |\n|---|\n| ‸b‸ |\n", cells));
+		assertEquals(null, paste("```\n‸\n```\n", cells));
+	}
+
 	/** 링크를 만들 자리가 아니면 보통의 붙여넣기를 한다 */
 	@Test
 	void plain() {
