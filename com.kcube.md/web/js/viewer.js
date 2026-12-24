@@ -765,7 +765,10 @@ function retryFailedImages() {
 	failedImages.clear();
 	images.forEach(function(image) {
 		if (content.contains(image) && image.hasAttribute('src')) {
-			image.setAttribute('src', image.getAttribute('src')); // 같은 값을 다시 넣으면 다시 불러온다
+			// WebKit 은 같은 값을 다시 넣기만 해서는 다시 불러오지 않으므로 지웠다가 넣는다
+			var src = image.getAttribute('src');
+			image.removeAttribute('src');
+			image.setAttribute('src', src);
 		}
 	});
 }
