@@ -32,6 +32,7 @@ KCube Markdown Viewer lets you edit Markdown (`.md`, `.markdown`) files in Eclip
 **Features**
 - Source / Preview / Split tabs; the Preview tab is shown first when a file is opened for the first time, and the Split tab shows the editor and a live preview side by side
 - Syntax colors in the Source tab (light and dark sets)
+- Fold headings, code blocks, comments, and front matter in the Source
 - Scroll position carried between tabs; the Split tab and the Markdown Preview view follow the Source as you scroll
 - Double-click text in the Preview to edit that line in the Source
 - Live **Markdown Preview** view that updates as you type

@@ -222,6 +222,15 @@
             <command commandId="com.kcube.md.command.deleteTableRow"/>
             <command commandId="com.kcube.md.command.deleteTableColumn"/>
             <separator
+               name="folding"
+               visible="true"/>
+            <menu label="Folding">
+               <command commandId="org.eclipse.ui.edit.text.folding.collapse"/>
+               <command commandId="org.eclipse.ui.edit.text.folding.expand"/>
+               <command commandId="org.eclipse.ui.edit.text.folding.collapse_all"/>
+               <command commandId="org.eclipse.ui.edit.text.folding.expand_all"/>
+            </menu>
+            <separator
                name="links"
                visible="true"/>
             <command

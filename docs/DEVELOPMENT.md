@@ -204,6 +204,12 @@
 - `TableOfContents` includes only the headings below it, and leaves out the document title (a single leading H1) and headings inside quotes and lists. Link names come from `HeadingAnchors`, the same as the broken link check. It goes on the next blank line, so the paragraph or code block at the cursor is not split.
 - Without an end marker, the list of `#` links that follows is treated as the table of contents.
 
+### 3.19 Folding (Source)
+- The viewer of `MarkdownTextEditor` is a `ProjectionViewer`. Commands and shortcuts are Eclipse's own `org.eclipse.ui.edit.text.folding.*`.
+- `Folds` finds the ranges: a heading runs up to the next heading of the same or a higher level, and a block is any multi-line block that `BlockScanner` skips as a whole. Trailing blank lines stay visible, and headings inside quotes and lists are left out.
+- `FoldingUpdater` looks again when typing pauses. A marker that still starts on the same line is resized rather than replaced, so it stays collapsed. The collapsed state is not stored; reopening a file shows everything expanded.
+- With folded text, widget lines differ from document lines. Code that uses widget positions must convert them with `ITextViewerExtension5`.
+
 ## 4. Architecture
 
 ### 4.1 Layout
@@ -241,6 +247,7 @@ kcube-markdown-viewer/
 │       │   ├── MarkdownPartitioner.java        # splits again when front matter appears or ends
 │       │   ├── MarkdownScanner.java            # body syntax token scanner
 │       │   ├── MarkdownColors.java             # light/dark color tokens
+│       │   ├── Folds.java, FoldingUpdater.java # find foldable ranges, keep fold markers current
 │       │   └── *Rule.java, ScannerUtil.java    # front matter, fence, line-start, link, inline, escape rules
 │       ├── preview/
 │       │   ├── MarkdownBrowser.java            # wrapper that loads the JS viewer and calls rendering

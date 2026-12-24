@@ -3,10 +3,12 @@ package com.kcube.md.editor;
 import java.util.ListResourceBundle;
 
 import org.eclipse.core.runtime.CoreException;
+import org.eclipse.jface.action.Action;
 import org.eclipse.jface.action.IAction;
 import org.eclipse.jface.text.source.ISourceViewer;
 import org.eclipse.jface.text.source.IVerticalRuler;
-import org.eclipse.jface.text.source.SourceViewer;
+import org.eclipse.jface.text.source.projection.ProjectionSupport;
+import org.eclipse.jface.text.source.projection.ProjectionViewer;
 import org.eclipse.jface.util.PropertyChangeEvent;
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.custom.SashForm;
@@ -14,6 +16,7 @@ import org.eclipse.swt.layout.FillLayout;
 import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Display;
 import org.eclipse.ui.IEditorInput;
+import org.eclipse.ui.editors.text.IFoldingCommandIds;
 import org.eclipse.ui.editors.text.TextEditor;
 import org.eclipse.ui.texteditor.ContentAssistAction;
 import org.eclipse.ui.texteditor.ITextEditorActionConstants;
@@ -22,6 +25,7 @@ import org.eclipse.ui.texteditor.ITextEditorActionDefinitionIds;
 import com.kcube.md.edit.SmartPaste;
 import com.kcube.md.edit.TableCells;
 import com.kcube.md.link.BrokenLinkMarker;
+import com.kcube.md.source.FoldingUpdater;
 import com.kcube.md.source.MarkdownColors;
 import com.kcube.md.source.MarkdownPartitions;
 import com.kcube.md.source.MarkdownSourceViewerConfiguration;
@@ -34,7 +38,7 @@ import com.kcube.md.util.EditorTheme;
  * 탭이 공유하므로 커서·선택·실행 취소 이력이 그대로 이어진다.
  * <p>
  * Markdown 문법(헤딩, 굵게, 코드 등)에 색을 입히며, 에디터 배경이 바뀌면(테마 전환) 색 묶음을 바꿔 다시 칠한다. 링크는
- * Ctrl/Cmd+클릭으로 열고, 주소를 자동 완성하며, 깨진 링크에는 경고 밑줄을 긋는다.
+ * Ctrl/Cmd+클릭으로 열고, 주소를 자동 완성하며, 깨진 링크에는 경고 밑줄을 긋는다. 헤딩과 코드 블록은 접을 수 있다.
  */
 public class MarkdownTextEditor extends TextEditor {
 
@@ -49,6 +53,9 @@ public class MarkdownTextEditor extends TextEditor {
 
 	/** 깨진 링크에 경고를 표시하는 도우미 (컨트롤 생성 전이면 null) */
 	private BrokenLinkMarker _brokenLinks;
+
+	/** 접기 표시를 그리는 도우미 (컨트롤 생성 전이면 null) */
+	private ProjectionSupport _folding;
 
 	/** 에디터와 옆 패널을 나누는 분할 컨트롤 */
 	private SashForm _sash;
@@ -79,7 +86,7 @@ public class MarkdownTextEditor extends TextEditor {
 	}
 
 	/**
-	 * 기본 텍스트 에디터 액션에 자동 완성(Ctrl+Space)을 더한다.
+	 * 기본 텍스트 에디터 액션에 자동 완성(Ctrl+Space)과 접기를 더한다.
 	 */
 	@Override
 	protected void createActions() {
@@ -93,11 +100,35 @@ public class MarkdownTextEditor extends TextEditor {
 		IAction assist = new ContentAssistAction(labels, "ContentAssist.", this);
 		assist.setActionDefinitionId(ITextEditorActionDefinitionIds.CONTENT_ASSIST_PROPOSALS);
 		setAction(ITextEditorActionConstants.CONTENT_ASSIST, assist);
+		addFoldingAction("Expand", ProjectionViewer.EXPAND, IFoldingCommandIds.FOLDING_EXPAND);
+		addFoldingAction("Collapse", ProjectionViewer.COLLAPSE, IFoldingCommandIds.FOLDING_COLLAPSE);
+		addFoldingAction("Expand All", ProjectionViewer.EXPAND_ALL, IFoldingCommandIds.FOLDING_EXPAND_ALL);
+		addFoldingAction("Collapse All", ProjectionViewer.COLLAPSE_ALL, IFoldingCommandIds.FOLDING_COLLAPSE_ALL);
 	}
 
 	/**
-	 * 붙여넣기가 이미지와 주소를 Markdown 으로 바꾸고, 표에서 Tab 과 Shift+Tab 이 칸을 옮기는 텍스트 뷰어를 만든다. 나머지는
-	 * 기본 텍스트 에디터와 같다.
+	 * 이클립스의 접기 명령을 이 에디터에 연결한다.
+	 *
+	 * @param label     이름
+	 * @param operation 뷰어의 접기 동작
+	 * @param command   명령 ID
+	 */
+	private void addFoldingAction(String label, int operation, String command) {
+		IAction action = new Action(label) {
+			@Override
+			public void run() {
+				if (getSourceViewer() instanceof ProjectionViewer viewer && viewer.canDoOperation(operation)) {
+					viewer.doOperation(operation);
+				}
+			}
+		};
+		action.setActionDefinitionId(command);
+		setAction(command, action);
+	}
+
+	/**
+	 * 붙여넣기가 이미지와 주소를 Markdown 으로 바꾸고, 표에서 Tab 과 Shift+Tab 이 칸을 옮기며, 헤딩과 코드 블록을
+	 * 접을 수 있는 텍스트 뷰어를 만든다. 나머지는 기본 텍스트 에디터와 같다.
 	 *
 	 * @param parent 부모 컴포짓
 	 * @param ruler  왼쪽 눈금자
@@ -108,7 +139,7 @@ public class MarkdownTextEditor extends TextEditor {
 	protected ISourceViewer createSourceViewer(Composite parent, IVerticalRuler ruler, int styles) {
 		fAnnotationAccess = getAnnotationAccess();
 		fOverviewRuler = createOverviewRuler(getSharedColors());
-		SourceViewer viewer = new SourceViewer(parent, ruler, getOverviewRuler(), isOverviewRulerVisible(), styles) {
+		ProjectionViewer viewer = new ProjectionViewer(parent, ruler, getOverviewRuler(), isOverviewRulerVisible(), styles) {
 			@Override
 			public void doOperation(int operation) {
 				// Shift+Tab 은 이클립스가 내어쓰기 명령으로 받으므로 여기서 가로챈다
@@ -187,11 +218,48 @@ public class MarkdownTextEditor extends TextEditor {
 		_sourcePane = new Composite(_sash, SWT.NONE);
 		_sourcePane.setLayout(new FillLayout());
 		super.createPartControl(_sourcePane);
+		installFolding();
 		_brokenLinks = new BrokenLinkMarker(this, getSourceViewer());
 		_sidePane = new Composite(_sash, SWT.NONE);
 		_sidePane.setLayout(new FillLayout());
 		_sash.setWeights(1, 1);
 		_sash.setMaximizedControl(_sourcePane);
+	}
+
+	/**
+	 * 왼쪽 눈금자에 접기 열을 더하고, 문서가 바뀔 때마다 접을 범위를 맞춘다.
+	 */
+	private void installFolding() {
+		ProjectionViewer viewer = (ProjectionViewer) getSourceViewer();
+		_folding = new ProjectionSupport(viewer, getAnnotationAccess(), getSharedColors());
+		// 접힌 곳에 깨진 링크가 있으면 접힌 줄에 표시한다
+		_folding.addSummarizableAnnotationType(BrokenLinkMarker.ANNOTATION_TYPE);
+		_folding.install();
+		new FoldingUpdater(viewer);
+		viewer.doOperation(ProjectionViewer.TOGGLE);
+	}
+
+	/**
+	 * @param <T>     요청한 형
+	 * @param adapter 요청한 형
+	 * @return 접기 모델 등 접기 도우미가 주는 객체. 없으면 기본 텍스트 에디터의 것
+	 */
+	@Override
+	public <T> T getAdapter(Class<T> adapter) {
+		T found = _folding == null || getSourceViewer() == null ? null : _folding.getAdapter(getSourceViewer(), adapter);
+		return found != null ? found : super.getAdapter(adapter);
+	}
+
+	/**
+	 * 접기 도우미를 함께 정리한다.
+	 */
+	@Override
+	public void dispose() {
+		if (_folding != null) {
+			_folding.dispose();
+			_folding = null;
+		}
+		super.dispose();
 	}
 
 	/**

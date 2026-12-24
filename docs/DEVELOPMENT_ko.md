@@ -204,6 +204,12 @@
 - `TableOfContents` 는 목차 아래의 헤딩만 넣고, 문서 제목(하나뿐인 첫 H1)과 인용·목록 안의 헤딩은 뺀다. 링크 이름은 `HeadingAnchors` 를 써서 깨진 링크 확인과 같다. 커서가 있는 문단이나 코드 블록을 가르지 않도록 그 뒤의 빈 줄에 넣는다.
 - 끝 표시가 없으면 이어지는 `#` 링크 목록까지를 목차로 보고 바꾼다.
 
+### 3.19 접기 (Source)
+- `MarkdownTextEditor` 의 뷰어는 `ProjectionViewer` 다. 명령과 단축키는 이클립스의 `org.eclipse.ui.edit.text.folding.*` 를 그대로 쓴다.
+- `Folds` 가 범위를 찾는다: 헤딩은 같거나 높은 수준의 다음 헤딩 앞까지, 블록은 `BlockScanner` 가 통째로 넘기는 여러 줄 블록. 끝의 빈 줄은 접지 않고, 인용·목록 안의 헤딩은 뺀다.
+- `FoldingUpdater` 는 입력이 멈추면 다시 찾는다. 같은 줄에서 시작하는 표시는 지우지 않고 길이만 바꿔 접힌 상태를 지킨다. 접힌 상태는 저장하지 않으므로 파일을 다시 열면 모두 펼쳐진다.
+- 접히면 화면의 줄과 문서의 줄이 다르다. 위젯 위치를 쓰는 코드는 `ITextViewerExtension5` 로 바꿔서 쓴다.
+
 ## 4. 아키텍처
 
 ### 4.1 구성
@@ -241,6 +247,7 @@ kcube-markdown-viewer/
 │       │   ├── MarkdownPartitioner.java        # front matter 가 생기거나 없어지면 다시 나눔
 │       │   ├── MarkdownScanner.java            # 본문 문법 토큰 스캐너
 │       │   ├── MarkdownColors.java             # 밝은/어두운 색 토큰
+│       │   ├── Folds.java, FoldingUpdater.java # 접을 범위 찾기, 접기 표시 갱신
 │       │   └── *Rule.java, ScannerUtil.java    # front matter·펜스·줄머리·링크·인라인·이스케이프 규칙
 │       ├── preview/
 │       │   ├── MarkdownBrowser.java            # JS 뷰어 로드 + 렌더링 호출 래퍼
