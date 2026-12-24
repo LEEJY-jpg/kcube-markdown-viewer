@@ -23,6 +23,33 @@ function escapeHtml(str) {
 	return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
+/** 직전 본문 렌더링에서 쓴 문법 강조 결과. 키는 언어 + 코드 원문이며, 바뀌지 않은 코드 블록은 다시 강조하지 않는다. */
+var highlightCache = new Map();
+/**
+ * 직전 본문 렌더링 뒤로 쓴 문법 강조 결과. 본문 렌더링이 끝나면 highlightCache 자리에 들어가므로, 더는 쓰지 않는
+ * 결과(고치기 전의 코드 등)는 다음 렌더링 뒤에 버려진다. 큰 코드 블록을 고쳐도 옛 결과가 쌓이지 않는다.
+ */
+var highlightUsed = new Map();
+
+/**
+ * 코드를 highlight.js 로 강조한다. 같은 언어·원문은 캐시를 쓴다.
+ * @param {string} str 코드 원문
+ * @param {string} lang highlight.js 가 아는 언어
+ * @returns {string} 강조한 HTML
+ */
+function highlightCached(str, lang) {
+	var key = lang + '\n' + str;
+	var body = highlightUsed.get(key);
+	if (body === undefined) {
+		body = highlightCache.get(key);
+		if (body === undefined) {
+			body = hljs.highlight(str, { language: lang }).value;
+		}
+		highlightUsed.set(key, body);
+	}
+	return body;
+}
+
 /**
  * 코드 블록을 복사/접기 버튼이 있는 HTML 로 렌더링한다. (markdown-it highlight 콜백)
  * @param {string} str 코드 원문
@@ -39,7 +66,7 @@ function highlightCode(str, lang) {
 	var label = escapeHtml(lang || 'Text');
 	var body;
 	if (lang && window.hljs && hljs.getLanguage(lang)) {
-		body = hljs.highlight(str, { language: lang }).value;
+		body = highlightCached(str, lang);
 	} else {
 		body = escapeHtml(str);
 	}
@@ -155,6 +182,7 @@ function applyFont(family, sizePx) {
 		+ '.MarkDownViewer h2 { font-size: 1.4em !important; }'
 		+ '.MarkDownViewer h3 { font-size: 1.25em !important; }'
 		+ '.MarkDownViewer h4 { font-size: 1.1em !important; }';
+	invalidateLineAnchors();
 }
 
 /**
@@ -183,10 +211,13 @@ function renderMarkdown(markdown, baseUri) {
 	currentBaseUri = baseUri || '';
 	sourceLineCount = (markdown || '').split('\n').length;
 	var folds = detailsStates();
-	content.innerHTML = md.render(markdown || '');
+	var html = md.render(markdown || '');
+	highlightCache = highlightUsed; // 이번에 쓴 강조 결과만 다음 렌더링까지 남긴다
+	highlightUsed = new Map();
+	patchContent(html, currentBaseUri !== renderedBaseUri);
+	renderedBaseUri = currentBaseUri;
+	invalidateLineAnchors();
 	restoreDetails(folds);
-	linkCodeUrls(content);
-	resolveImages(content, baseUri);
 	if (typeof renderMath === 'function') {
 		renderMath(content); // KaTeX 가 이미 있으면 동기로 채워 스크롤 복원 전에 높이를 확정한다
 	}
@@ -200,6 +231,155 @@ function renderMarkdown(markdown, baseUri) {
 	}
 	checkLinks();
 	renderMermaidBlocks();
+}
+
+/**
+ * 본문의 최상위 노드마다 마지막으로 렌더링한 모양 (문서 순서). 다시 렌더링할 때 모양이 그대로인 노드는 두고 바뀐
+ * 노드만 바꾼다. 본문을 다른 방법으로 채웠으면(비교 화면) null 로 두어 다음에 전체를 새로 그린다.
+ * @type {Array<{node: Node, key: string, base: number}>|null}
+ */
+var contentBlocks = null;
+/** contentBlocks 를 그릴 때 쓴 폴더 URI. 달라지면 그림 주소가 모두 바뀌므로 전체를 새로 그린다 */
+var renderedBaseUri = '';
+/** 원본 줄 번호를 담는 속성 */
+var LINE_ATTRIBUTES = ['data-line', 'data-task-line'];
+
+/**
+ * 노드와 그 안에서 원본 줄 번호 속성을 가진 요소마다 값을 바꾼다.
+ * @param {Node} node 최상위 노드
+ * @param {function(string): (string|null)} change 지금 값을 받아 새 값을 돌려주는 함수 (그대로 두려면 null)
+ */
+function changeLines(node, change) {
+	if (node.nodeType !== Node.ELEMENT_NODE) {
+		return;
+	}
+	var elements = Array.prototype.slice.call(node.querySelectorAll('[data-line], [data-task-line]'));
+	elements.unshift(node);
+	elements.forEach(function(element) {
+		LINE_ATTRIBUTES.forEach(function(name) {
+			var value = element.getAttribute(name);
+			var changed = value === null ? null : change(value);
+			if (changed !== null) {
+				element.setAttribute(name, changed);
+			}
+		});
+	});
+}
+
+/**
+ * 새로 만든 최상위 노드의 모양을 줄 번호와 무관한 문자열로 만든다. 위쪽에 줄이 늘거나 줄어 번호만 밀린 노드를 같은
+ * 것으로 알아보기 위해서다. 노드의 줄 번호 속성은 기준 줄과의 차이('r3')로 바뀐 채 남으므로, 본문에 넣으려면
+ * restoreLines() 로 되돌려야 한다.
+ * @param {Node} node 최상위 노드
+ * @returns {{node: Node, key: string, base: number}} 노드, 모양, 기준 줄 (노드 안의 첫 줄 번호, 없으면 0)
+ */
+function describeBlock(node) {
+	if (node.nodeType !== Node.ELEMENT_NODE) {
+		return { node: node, key: '#' + node.nodeType + ':' + node.nodeValue, base: 0 };
+	}
+	var base = -1;
+	changeLines(node, function(value) {
+		var line = Number(value);
+		if (!(line >= 0)) {
+			return null; // 줄을 모르는 체크박스(-1)는 그대로 둔다
+		}
+		if (base < 0) {
+			base = line;
+		}
+		return 'r' + (line - base);
+	});
+	return { node: node, key: node.outerHTML, base: Math.max(base, 0) };
+}
+
+/**
+ * describeBlock() 이 바꿔 둔 줄 번호 속성을 원본 줄 번호로 되돌린다.
+ * @param {{node: Node, key: string, base: number}} block 새로 만든 노드
+ */
+function restoreLines(block) {
+	changeLines(block.node, function(value) {
+		return value.charAt(0) === 'r' ? String(Number(value.substring(1)) + block.base) : null;
+	});
+}
+
+/**
+ * 본문에 그대로 두는 노드의 줄 번호를 새 위치에 맞춘다.
+ * @param {{node: Node, key: string, base: number}} kept 본문에 있는 노드
+ * @param {{node: Node, key: string, base: number}} fresh 같은 모양으로 새로 렌더링한 노드
+ * @returns {{node: Node, key: string, base: number}} 새 기준 줄을 가진 본문의 노드
+ */
+function keepBlock(kept, fresh) {
+	var delta = fresh.base - kept.base;
+	if (delta) {
+		changeLines(kept.node, function(value) {
+			return Number(value) >= 0 ? String(Number(value) + delta) : null;
+		});
+	}
+	return { node: kept.node, key: fresh.key, base: fresh.base };
+}
+
+/**
+ * 새 노드를 본문에 넣을 수 있게 다듬는다 (줄 번호 복원, 코드 안 주소 링크, 그림 경로 보정).
+ * @param {Array<{node: Node, key: string, base: number}>} blocks 새로 만든 노드
+ * @returns {DocumentFragment} 본문에 넣을 노드 묶음
+ */
+function prepareBlocks(blocks) {
+	var fragment = document.createDocumentFragment();
+	blocks.forEach(function(block) {
+		restoreLines(block);
+		fragment.appendChild(block.node);
+	});
+	linkCodeUrls(fragment);
+	resolveImages(fragment, currentBaseUri);
+	return fragment;
+}
+
+/**
+ * 본문을 새 HTML 로 바꾼다. 앞뒤에서 모양이 그대로인 최상위 노드는 두고 가운데의 바뀐 노드만 바꾸므로, 큰 문서를
+ * 고칠 때 전체 레이아웃을 다시 하지 않고 그림·다이어그램·접힌 상태도 유지된다.
+ * @param {string} html 렌더링한 본문 HTML
+ * @param {boolean} full 그대로인 노드도 모두 새로 그리려면 true
+ */
+function patchContent(html, full) {
+	var template = document.createElement('template');
+	template.innerHTML = html;
+	var fresh = Array.prototype.map.call(template.content.childNodes, describeBlock);
+	var old = contentBlocks;
+	// 다른 코드가 최상위 노드를 넣거나 뺐으면 (검색이 글자 노드를 합친 경우 등) 무엇이 어디인지 알 수 없다
+	var usable = !full && old && old.length === content.childNodes.length && old.every(function(block, i) {
+		return block.node === content.childNodes[i];
+	});
+	if (!usable) {
+		failedImages.clear();
+		content.textContent = '';
+		content.appendChild(prepareBlocks(fresh));
+		contentBlocks = fresh;
+		return;
+	}
+	retryFailedImages();
+	var head = 0;
+	var limit = Math.min(old.length, fresh.length);
+	while (head < limit && old[head].key === fresh[head].key) {
+		head++;
+	}
+	var tail = 0;
+	while (tail < limit - head && old[old.length - 1 - tail].key === fresh[fresh.length - 1 - tail].key) {
+		tail++;
+	}
+	var i;
+	for (i = 0; i < head; i++) {
+		fresh[i] = keepBlock(old[i], fresh[i]);
+	}
+	for (i = 1; i <= tail; i++) {
+		fresh[fresh.length - i] = keepBlock(old[old.length - i], fresh[fresh.length - i]);
+	}
+	for (i = head; i < old.length - tail; i++) {
+		content.removeChild(old[i].node);
+	}
+	var changed = fresh.slice(head, fresh.length - tail);
+	if (changed.length) {
+		content.insertBefore(prepareBlocks(changed), tail ? fresh[fresh.length - tail].node : null);
+	}
+	contentBlocks = fresh;
 }
 
 /**
@@ -219,7 +399,9 @@ function detailsStates() {
 function restoreDetails(states) {
 	var all = content.querySelectorAll('details');
 	for (var i = 0; i < all.length; i++) {
-		all[i].kcOpen = all[i].open; // 문서에 적힌 상태
+		if (all[i].kcOpen === undefined) {
+			all[i].kcOpen = all[i].open; // 문서에 적힌 상태 (그대로 둔 노드는 처음 그릴 때의 값을 지킨다)
+		}
 		if (all.length === states.length && states[i].open !== null && states[i].title === detailsTitle(all[i])) {
 			all[i].open = states[i].open;
 		}
@@ -242,6 +424,7 @@ function detailsTitle(details) {
 function openDetails(element) {
 	for (var node = closedDetails(element); node; node = closedDetails(node)) {
 		node.open = true;
+		invalidateLineAnchors();
 	}
 }
 
@@ -392,6 +575,7 @@ async function renderMermaidBlocks() {
 				for (var k = 0; k < blocks.length; k++) {
 					blocks[k].innerHTML = message;
 				}
+				invalidateLineAnchors();
 			}
 			return;
 		}
@@ -406,15 +590,20 @@ async function renderMermaidBlocks() {
 	for (var i = 0; i < blocks.length; i++) {
 		var cached = mermaidCache[theme + '\n' + blocks[i].getAttribute('data-source')];
 		if (cached !== undefined) {
-			blocks[i].innerHTML = cached;
+			if (blocks[i].kcSvg !== cached) { // 그대로 둔 블록에 이미 그려져 있으면 다시 넣지 않는다
+				blocks[i].innerHTML = cached;
+				blocks[i].kcSvg = cached;
+			}
 			mermaidLastSvg[i] = cached;
 		} else {
-			if (mermaidLastSvg[i]) {
+			if (mermaidLastSvg[i] && blocks[i].kcSvg !== mermaidLastSvg[i]) {
 				blocks[i].innerHTML = mermaidLastSvg[i];
+				blocks[i].kcSvg = mermaidLastSvg[i];
 			}
 			pending.push(i);
 		}
 	}
+	invalidateLineAnchors();
 
 	for (var j = 0; j < pending.length; j++) {
 		var index = pending[j];
@@ -430,6 +619,8 @@ async function renderMermaidBlocks() {
 			return;
 		}
 		block.innerHTML = html;
+		block.kcSvg = html;
+		invalidateLineAnchors();
 		keepAnchor();
 	}
 }
@@ -535,11 +726,71 @@ function headingAnchors(root) {
 }
 
 /**
- * data-line 이 붙은 블록의 (원본 줄, 문서 기준 y) 목록을 만든다. 줄과 y 가 모두 증가하는 항목만 남기고,
+ * lineAnchors() 의 마지막 결과와 그때의 문서 높이·본문 높이·창 폭. 스크롤할 때마다 모든 블록의 위치를 다시 재지
+ * 않도록 보관하며, 셋 중 하나라도 달라지면 다시 잰다 (없으면 null)
+ */
+var lineAnchorCache = null;
+
+/**
+ * 보관한 블록 위치를 버린다. 본문의 내용이나 모양을 바꾼 곳에서 부른다 (높이가 그대로여도 블록 위치는 달라질 수 있다).
+ */
+function invalidateLineAnchors() {
+	lineAnchorCache = null;
+}
+
+/** 불러오지 못한 본문의 그림. 그대로 두는 블록의 그림도 다시 렌더링할 때 한 번씩 다시 불러 본다 */
+var failedImages = new Set();
+
+/**
+ * 그림을 불러왔는지 기억한다. (load·error 는 버블링하지 않아 캡처로 받는다)
+ * @param {Event} event 본문 안에서 난 load 또는 error 이벤트
+ */
+function onImageLoaded(event) {
+	if (event.target && event.target.tagName === 'IMG') {
+		if (event.type === 'error') {
+			failedImages.add(event.target);
+		} else {
+			failedImages.delete(event.target);
+		}
+	}
+}
+content.addEventListener('load', onImageLoaded, true);
+content.addEventListener('error', onImageLoaded, true);
+
+/**
+ * 불러오지 못한 그림을 다시 불러 본다. 그사이 파일이 생겼으면 그림이 나타난다. 본문에서 빠진 그림은 잊는다.
+ */
+function retryFailedImages() {
+	var images = Array.from(failedImages);
+	failedImages.clear();
+	images.forEach(function(image) {
+		if (content.contains(image) && image.hasAttribute('src')) {
+			image.setAttribute('src', image.getAttribute('src')); // 같은 값을 다시 넣으면 다시 불러온다
+		}
+	});
+}
+
+// 사용자가 details 를 여닫거나 그림이 늦게 뜨면 블록 위치가 달라진다 (둘 다 버블링하지 않아 캡처로 받는다)
+['toggle', 'load', 'error'].forEach(function(type) {
+	content.addEventListener(type, invalidateLineAnchors, true);
+});
+window.addEventListener('resize', invalidateLineAnchors);
+
+/**
+ * data-line 이 붙은 블록의 (원본 줄, 문서 기준 y) 목록을 만든다. 결과는 본문이 바뀔 때까지 보관한다. 줄과 y 가 모두 증가하는 항목만 남기고,
  * 맨 앞(0줄, y 0)과 맨 끝(마지막 줄, 문서 높이)을 넣어 보간 구간을 닫는다.
  * @returns {Array<{line: number, top: number}>} 줄 순서의 위치 목록
  */
 function lineAnchors() {
+	// 옛 엔진에서 배율을 바꾸면 잰 위치가 스크롤에 따라 달라질 수 있으므로 그때는 매번 다시 잰다
+	var cacheable = typeof zoomRectFactor !== 'function' || zoomRectFactor() === 1;
+	var height = document.documentElement.scrollHeight;
+	var contentHeight = content.offsetHeight;
+	var width = window.innerWidth;
+	var cache = lineAnchorCache;
+	if (cacheable && cache && cache.height === height && cache.contentHeight === contentHeight && cache.width === width) {
+		return cache.anchors;
+	}
 	var anchors = [{ line: 0, top: 0 }];
 	var elements = content.querySelectorAll('[data-line]');
 	var toTop = viewportTop();
@@ -556,7 +807,8 @@ function lineAnchors() {
 		}
 	}
 	var end = Math.max(sourceLineCount, anchors[anchors.length - 1].line + 1);
-	anchors.push({ line: end, top: Math.max(document.documentElement.scrollHeight, anchors[anchors.length - 1].top) });
+	anchors.push({ line: end, top: Math.max(height, anchors[anchors.length - 1].top) });
+	lineAnchorCache = cacheable ? { anchors: anchors, height: height, contentHeight: contentHeight, width: width } : null;
 	return anchors;
 }
 
@@ -850,6 +1102,7 @@ function toggleCode(label) {
 	var code = label.closest('.code-container').querySelector('code');
 	var hidden = code.style.display === 'none';
 	code.style.display = hidden ? 'block' : 'none';
+	invalidateLineAnchors();
 	label.textContent = label.getAttribute('data-language') + (hidden ? ' ▲' : ' ▼');
 }
 

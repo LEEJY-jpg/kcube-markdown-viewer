@@ -34,13 +34,28 @@ public class MarkdownPreviewView extends ViewPart {
 	/** 활성 에디터를 따라가며 브라우저를 갱신하는 도우미 (브라우저 생성 실패 시 null) */
 	private LivePreview _live;
 
-	/** 활성 에디터 변경을 감지하는 파트 리스너 */
+	/** 활성 에디터 변경과 이 뷰가 가려지고 보이는 것을 감지하는 파트 리스너 */
 	private final IPartListener2 _partListener = new IPartListener2() {
 		@Override
 		public void partActivated(IWorkbenchPartReference ref) {
 			IWorkbenchPart part = ref.getPart(false);
 			if (part instanceof IEditorPart editor) {
 				track(editor);
+			}
+		}
+
+		@Override
+		public void partHidden(IWorkbenchPartReference ref) {
+			// 다른 뷰에 가려지면 보이지 않는 렌더링을 멈춘다
+			if (ref.getPart(false) == MarkdownPreviewView.this && _live != null) {
+				_live.setPaused(true);
+			}
+		}
+
+		@Override
+		public void partVisible(IWorkbenchPartReference ref) {
+			if (ref.getPart(false) == MarkdownPreviewView.this && _live != null) {
+				_live.setPaused(false);
 			}
 		}
 

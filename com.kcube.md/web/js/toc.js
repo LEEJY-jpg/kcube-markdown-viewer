@@ -58,6 +58,7 @@ function showToc() {
 	var any = tocHeadings.length > 0;
 	tocButton.style.display = any ? 'block' : 'none';
 	document.documentElement.classList.toggle('kc-toc-open', tocOpen && any);
+	invalidateLineAnchors();
 }
 
 /**

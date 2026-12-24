@@ -284,4 +284,7 @@ function fillMath(root) {
 		node.innerHTML = html;
 		node.classList.add('kc-math-done');
 	}
+	if (nodes.length && typeof invalidateLineAnchors === 'function') {
+		invalidateLineAnchors();
+	}
 }

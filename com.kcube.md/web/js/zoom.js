@@ -74,6 +74,7 @@ function setZoom(percent) {
 	zoomPercent = percent;
 	content.style.zoom = percent === 100 ? '' : String(percent / 100);
 	content.style.setProperty('--kc-zoom', String(percent / 100)); // 다이어그램·이미지의 폭 제한 (viewer.css)
+	invalidateLineAnchors();
 	scrollToLine(line);
 }
 

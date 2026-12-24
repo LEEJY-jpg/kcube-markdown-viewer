@@ -51,12 +51,19 @@
 - A separate view (`ViewPart`) placed next to the editor for **live preview**.
 - Tracks the active editor (`IPartListener2`); only `.md` files are targeted.
 - Detects document changes (`IDocumentListener`) and refreshes with a **300 ms debounce**.
+- While the view is hidden behind another view, rendering and scroll sync are paused (`partHidden` → `LivePreview.setPaused(true)`). When it becomes visible again (`partVisible`), only the rendering or scroll sync skipped in the meantime is applied, in one pass; if nothing was skipped, the scroll position stays as it is.
 
 ### 3.3 Rendering approach
 - Java does not convert Markdown itself; it **passes only the text to the JS viewer**.
 - Calls `browser.execute("renderMarkdown(...)")`.
 - Does not call it before the page has finished loading (`ProgressListener.completed`).
 - The JS side replaces only the body and **keeps the scroll position**.
+- A re-render **replaces only the top-level blocks that changed** (`patchContent()` in `viewer.js`).
+  - The new HTML is parsed into a `<template>`, each top-level node's shape (`outerHTML`) is compared with the previous render, the unchanged nodes at the start and the end stay in the body, and only the changed nodes in the middle are removed and inserted. Editing a large document no longer lays out the whole page again, and images, mermaid diagrams, folded code, and `details` states stay as they are. Images that failed to load are tried again on every render (`retryFailedImages`).
+  - When lines are added or removed above, the blocks below differ only in their line numbers, so the comparison rewrites `data-line` / `data-task-line` as offsets from the block's first line (`describeBlock`), and nodes that stay only get their line numbers corrected (`keepBlock`). **A new attribute that holds a source line number must be added to `LINE_ATTRIBUTES`.**
+  - Post-processing that must not run twice (linking addresses inside code, fixing image paths) runs only on the inserted nodes (`prepareBlocks`). Work that is safe to repeat over the whole body (math, mermaid, table of contents, search, link checks) still covers everything.
+  - Everything is drawn again when the folder URI changed, after the comparison view (`renderDiff`), or when other code is found to have added or removed top-level nodes of the body. **Code that changes the children of `#content` directly must say so with `contentBlocks = null`.**
+- Syntax highlighting results are cached by language + source (`highlightCached`), so unchanged code blocks are not highlighted again. Only the results used by the latest render are kept, so editing a large code block does not pile up old results.
 - Syntax: markdown-it defaults (CommonMark + tables, strikethrough, autolinks via `linkify`) plus GitHub extensions in the `js/gfm.js` plugin (written in-house, no external plugins).
   - Task lists: `- [ ]` / `- [x]` → read-only checkboxes (`li.task-list-item`, `contains-task-list` on the list).
   - Alerts: a block quote whose first line is `[!NOTE]`/`[!TIP]`/`[!IMPORTANT]`/`[!WARNING]`/`[!CAUTION]` loses that line and becomes `blockquote.markdown-alert-*` with a title.
@@ -117,6 +124,7 @@
 ### 3.9 Scroll synchronization (Source ↔ Preview)
 - A markdown-it core rule tags block elements (headings, paragraphs, lists/items, blockquotes, tables/rows, hr) with `data-line` = token `map[0]`; `fence`/`code_block` and the raw-HTML paragraph add it to their outer tag directly.
 - `scrollToLine(line)` and `getTopLine()` map between source lines and the page's scroll position by interpolating between consecutive `data-line` blocks (fractional lines allowed), so they are inverses of each other.
+- The block position list both functions use (`lineAnchors()`) is cached so it is not measured again on every scroll. It is measured again when the document height, the body height, or the window width changes, and every place that changes the body's content or shape (rendering, filling mermaid and math, zoom, opening the table of contents, fonts, folding code, toggling `details`, image loads) calls `invalidateLineAnchors()`. **New code that moves body blocks must call it too.** On old engines whose `getBoundingClientRect()` returns values divided by the zoom, nothing is cached while the zoom is not 100%.
 - Switching editor tabs carries the position: Source → Preview scrolls to the Source's top visible line, Preview → Source puts the Preview's top line at the top of the Source (`MarkdownMultiPageEditor.pageChange`, `SourceScroll`).
 - The Split and Source tabs are the same editor, so the position stays; Preview ↔ Split works like Preview ↔ Source.
 - The *Markdown Preview* view and the Split tab preview follow the tracked editor's Source scrolling (`IViewportListener`, 30 ms coalescing) and re-sync after each re-render. Preview scrolling does not move the Source.
@@ -377,7 +385,7 @@ kcube-markdown-viewer/
 
 ### 4.4 Java ↔ JS integration rules
 - JS entry points (called from Java with `browser.execute`): `renderMarkdown(markdown, baseUri)`, `applyFont(family, sizePx)`, `applyTheme(dark, background)`, `openSearch()`, `scrollToLine(line)`, `setZoom(percent)`, `stepZoom(direction, source)`, `exportHtml(token, markdown, baseUri, richCopy)`, `scrollToAnchor(fragment)`, `showBrokenLinks(baseUri, hrefs, reasons)`; `getTopLine()` is read with `browser.evaluate`
-- Loading the viewer page: `FrameworkUtil.getBundle(...).getEntry("web/viewer.html")` → `FileLocator.toFileURL()` → `browser.setUrl()`
+- Loading the viewer page: `FrameworkUtil.getBundle(...).getEntry("web/viewer.html")` → `FileLocator.toFileURL()` → `browser.setUrl()`. The `web/` resources are extracted only once per session; later browsers reuse the extracted address (`MarkdownBrowser._viewerUrl`)
 - Always use `JsUtils.toJsString()` to pass strings
   - Escape `"`, `\`, `\n`, `\r`, ` `, ` `
   - Replace `<` with `<` (prevents `</script>` injection)

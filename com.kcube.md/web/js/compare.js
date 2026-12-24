@@ -348,6 +348,8 @@ function renderDiff(before, after, baseUri) {
 	var result = diffRender(after);
 	diffChildren(diffRender(before), result);
 	content.innerHTML = result.innerHTML;
+	contentBlocks = null; // 비교 화면 다음의 렌더링은 전체를 새로 그린다
+	invalidateLineAnchors();
 	content.querySelectorAll('input[type="checkbox"]').forEach(function(box) {
 		box.setAttribute('disabled', '');
 	});

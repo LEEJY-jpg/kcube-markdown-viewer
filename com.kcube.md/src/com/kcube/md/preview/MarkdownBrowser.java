@@ -100,6 +100,9 @@ public class MarkdownBrowser {
 			</html>
 			""";
 
+	/** 로컬로 풀어 둔 뷰어 페이지 주소. 브라우저를 만들 때마다 리소스를 다시 풀지 않도록 보관한다 (UI 스레드에서만 쓴다, 아직 풀지 않았으면 null) */
+	private static String _viewerUrl;
+
 	/** 내부 SWT 브라우저 */
 	private final Browser _browser;
 
@@ -653,19 +656,23 @@ public class MarkdownBrowser {
 	 * <p>
 	 * jar 로 설치된 번들은 {@link FileLocator#toFileURL(URL)} 이 요청한 파일 하나만 풀기 때문에,
 	 * css/js 등 하위 리소스도 각각 풀어 두어야 한다.
+	 * 푸는 일은 처음 한 번만 하고, 그 뒤의 브라우저는 풀어 둔 주소를 그대로 쓴다.
 	 */
 	private void loadViewer() {
 		try {
-			Bundle bundle = FrameworkUtil.getBundle(MarkdownBrowser.class);
-			Enumeration<URL> entries = bundle.findEntries("web", "*", true);
-			while (entries != null && entries.hasMoreElements()) {
-				URL entry = entries.nextElement();
-				if (!entry.getPath().endsWith("/")) {
-					FileLocator.toFileURL(entry);
+			if (_viewerUrl == null) {
+				Bundle bundle = FrameworkUtil.getBundle(MarkdownBrowser.class);
+				Enumeration<URL> entries = bundle.findEntries("web", "*", true);
+				while (entries != null && entries.hasMoreElements()) {
+					URL entry = entries.nextElement();
+					if (!entry.getPath().endsWith("/")) {
+						FileLocator.toFileURL(entry);
+					}
 				}
+				URL fileUrl = FileLocator.toFileURL(bundle.getEntry(VIEWER_PATH));
+				_viewerUrl = URIUtil.toURI(fileUrl).toString();
 			}
-			URL fileUrl = FileLocator.toFileURL(bundle.getEntry(VIEWER_PATH));
-			_browser.setUrl(URIUtil.toURI(fileUrl).toString());
+			_browser.setUrl(_viewerUrl);
 		} catch (Exception e) {
 			if (_log.isErrorEnabled()) {
 				_log.error("Failed to load viewer page", e);

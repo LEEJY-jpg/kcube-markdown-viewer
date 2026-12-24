@@ -51,12 +51,19 @@
 - 별도 뷰(`ViewPart`)로 에디터 옆에 띄워 **실시간 미리보기**
 - 활성 에디터 추적 (`IPartListener2`), `.md` 파일만 대상
 - 문서 변경 감지 (`IDocumentListener`) 후 **300ms 디바운스**로 갱신
+- 뷰가 다른 뷰에 가려져 보이지 않는 동안에는 렌더링과 스크롤 동기화를 멈춘다 (`partHidden` → `LivePreview.setPaused(true)`). 다시 보이면(`partVisible`) 그사이 건너뛴 렌더링이나 스크롤 동기화만 한 번에 반영하고, 건너뛴 것이 없으면 스크롤 위치를 그대로 둔다.
 
 ### 3.3 렌더링 방식
 - Java에서 Markdown을 직접 변환하지 않고 **JS 뷰어에 텍스트만 전달**
 - `browser.execute("renderMarkdown(...)")` 호출
 - 페이지 로딩 완료(`ProgressListener.completed`) 전에는 호출하지 않음
 - JS 쪽은 본문만 교체하고 **스크롤 위치 유지**
+- 다시 렌더링할 때는 **바뀐 최상위 블록만 바꾼다** (`viewer.js` 의 `patchContent()`).
+  - 새 HTML 을 `<template>` 으로 읽어 최상위 노드마다 모양(`outerHTML`)을 지난 렌더링과 견주고, 앞뒤에서 그대로인 노드는 본문에 두고 가운데의 바뀐 노드만 넣고 뺀다. 큰 문서를 고칠 때 전체 레이아웃을 다시 하지 않고, 그림·mermaid 다이어그램·접은 코드·`details` 상태가 그대로 남는다. 불러오지 못한 그림은 렌더링할 때마다 다시 불러 본다(`retryFailedImages`).
+  - 위쪽에 줄이 늘거나 줄면 아래 블록은 줄 번호만 달라지므로, 견줄 때는 `data-line`·`data-task-line` 을 블록 첫 줄과의 차이로 바꿔서 보고(`describeBlock`), 그대로 두는 노드는 줄 번호만 고친다(`keepBlock`). **원본 줄 번호를 담는 속성을 새로 만들면 `LINE_ATTRIBUTES` 에 넣어야 한다.**
+  - 렌더링 뒤에 손보는 일(코드 안 주소 링크, 그림 경로 보정)은 새로 넣는 노드에만 한다(`prepareBlocks`). 본문 전체를 대상으로 다시 돌려도 되는 일(수식, mermaid, 목차, 검색, 링크 확인)은 그대로 전체에 한다.
+  - 폴더 URI 가 바뀌었거나, 비교 화면(`renderDiff`) 다음이거나, 다른 코드가 본문의 최상위 노드를 넣고 뺀 것을 알아채면 전체를 새로 그린다. **`#content` 의 자식을 직접 바꾸는 코드는 `contentBlocks = null` 로 알려야 한다.**
+- 문법 강조 결과는 언어 + 코드 원문을 키로 보관해(`highlightCached`) 바뀌지 않은 코드 블록을 다시 강조하지 않는다. 직전 렌더링에 쓴 결과만 남기므로 큰 코드 블록을 고쳐도 옛 결과가 쌓이지 않는다.
 - 문법: markdown-it 기본(CommonMark + 표, 취소선, 자동 링크 `linkify`)에 GitHub 확장을 `js/gfm.js` 플러그인으로 더한다 (외부 플러그인 없이 직접 구현).
   - 작업 목록: `- [ ]` / `- [x]` → 읽기 전용 체크박스 (`li.task-list-item`, 목록에 `contains-task-list`).
   - 알림 상자: 인용 첫 줄이 `[!NOTE]`/`[!TIP]`/`[!IMPORTANT]`/`[!WARNING]`/`[!CAUTION]` 이면 그 줄을 지우고 제목을 넣은 `blockquote.markdown-alert-*`.
@@ -117,6 +124,7 @@
 ### 3.9 스크롤 동기화 (Source ↔ Preview)
 - markdown-it core 규칙이 블록 요소(헤딩, 문단, 목록/항목, 인용, 표/행, 구분선)에 `data-line` = 토큰 `map[0]` 을 붙인다. `fence`/`code_block` 과 원시 HTML 문단은 바깥 태그에 직접 넣는다.
 - `scrollToLine(line)` 과 `getTopLine()` 은 이웃한 `data-line` 블록 사이를 보간해 원본 줄과 스크롤 위치를 서로 바꾼다 (소수 줄 허용, 서로 역함수).
+- 두 함수가 쓰는 블록 위치 목록(`lineAnchors()`)은 스크롤할 때마다 다시 재지 않도록 보관한다. 문서 높이·본문 높이·창 폭이 달라지면 다시 재고, 본문의 내용이나 모양을 바꾸는 곳(렌더링, mermaid·수식 채우기, 배율, 목차 여닫기, 글꼴, 코드 접기, `details` 여닫기, 그림 로드)은 `invalidateLineAnchors()` 를 부른다. **본문 블록의 위치를 바꾸는 코드를 새로 넣으면 이 함수도 불러야 한다.** `getBoundingClientRect()` 가 배율로 나눈 값을 주는 옛 엔진에서 배율이 100% 가 아니면 보관하지 않는다.
 - 에디터 탭을 바꾸면 위치를 이어 준다. Source → Preview 는 Source 맨 위 줄로 스크롤하고, Preview → Source 는 Preview 맨 위 줄을 Source 맨 위로 올린다 (`MarkdownMultiPageEditor.pageChange`, `SourceScroll`).
 - Split 탭과 Source 탭은 같은 에디터라 위치가 그대로이고, Preview ↔ Split 전환은 Preview ↔ Source 와 같다.
 - *Markdown Preview* 뷰와 Split 탭 미리보기는 추적 중인 에디터의 Source 스크롤을 따라간다 (`IViewportListener`, 30ms 로 묶음). 다시 렌더링한 뒤에도 맞춘다. Preview 를 스크롤해도 Source 는 움직이지 않는다.
@@ -377,7 +385,7 @@ kcube-markdown-viewer/
 
 ### 4.4 Java ↔ JS 연동 규칙
 - JS 진입점 (Java 에서 `browser.execute` 로 호출): `renderMarkdown(markdown, baseUri)`, `applyFont(family, sizePx)`, `applyTheme(dark, background)`, `openSearch()`, `scrollToLine(line)`, `setZoom(percent)`, `stepZoom(direction, source)`, `exportHtml(token, markdown, baseUri, richCopy)`, `scrollToAnchor(fragment)`, `showBrokenLinks(baseUri, hrefs, reasons)`. `getTopLine()` 은 `browser.evaluate` 로 읽는다
-- 뷰어 페이지 로드: `FrameworkUtil.getBundle(...).getEntry("web/viewer.html")` → `FileLocator.toFileURL()` → `browser.setUrl()`
+- 뷰어 페이지 로드: `FrameworkUtil.getBundle(...).getEntry("web/viewer.html")` → `FileLocator.toFileURL()` → `browser.setUrl()`. `web/` 리소스를 푸는 일은 세션에서 처음 한 번만 하고, 그 뒤의 브라우저는 풀어 둔 주소를 쓴다 (`MarkdownBrowser._viewerUrl`)
 - 문자열 전달은 반드시 `JsUtils.toJsString()` 사용
   - `"`, `\`, `\n`, `\r`, `\u2028`, `\u2029` 이스케이프
   - `<` → `\u003c` 치환 (`</script>` 주입 방지)

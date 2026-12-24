@@ -44,6 +44,15 @@ public class LivePreview {
 	/** 미리보기를 따라 옮긴 Source 의 맨 위 줄. 이 위치는 미리보기로 되돌려 보내지 않는다 (없으면 NaN) */
 	private double _followedTop = Double.NaN;
 
+	/** 미리보기가 가려져 있어 갱신을 미루는 중인지 여부 */
+	private boolean _paused;
+
+	/** 멈춘 동안 렌더링을 건너뛰었는지 여부 */
+	private boolean _refreshSkipped;
+
+	/** 멈춘 동안 스크롤 동기화를 건너뛰었는지 여부 */
+	private boolean _scrollSkipped;
+
 	/** 디바운스되어 실행되는 갱신 작업 */
 	private final Runnable _refreshTask = this::refreshNow;
 
@@ -147,6 +156,31 @@ public class LivePreview {
 	}
 
 	/**
+	 * 갱신을 멈추거나 다시 시작한다. 미리보기가 가려져 보이지 않는 동안에는 렌더링과 스크롤 동기화를 하지 않고, 다시
+	 * 시작할 때 그사이 건너뛴 것만 한 번에 반영한다. 건너뛴 것이 없으면 미리보기의 스크롤 위치를 그대로 둔다.
+	 *
+	 * @param paused 멈추면 true, 다시 시작하면 false
+	 */
+	public void setPaused(boolean paused) {
+		if (_paused == paused) {
+			return;
+		}
+		_paused = paused;
+		if (paused) {
+			return;
+		}
+		boolean refresh = _refreshSkipped;
+		boolean scroll = _scrollSkipped;
+		_refreshSkipped = false;
+		_scrollSkipped = false;
+		if (refresh) {
+			refreshNow();
+		} else if (scroll) {
+			syncScroll();
+		}
+	}
+
+	/**
 	 * 추적 중인 에디터의 리스너를 해제하고 예약된 작업을 취소한다.
 	 */
 	public void untrack() {
@@ -183,9 +217,13 @@ public class LivePreview {
 	}
 
 	/**
-	 * 추적 중인 문서를 즉시 렌더링하고 Source 의 맨 위 줄 위치로 스크롤한다.
+	 * 추적 중인 문서를 즉시 렌더링하고 Source 의 맨 위 줄 위치로 스크롤한다. 갱신을 멈춘 동안에는 건너뛴 것만 기억한다.
 	 */
 	public void refreshNow() {
+		if (_paused) {
+			_refreshSkipped = true;
+			return;
+		}
 		if (_preview.getControl().isDisposed() || _document == null) {
 			return;
 		}
@@ -195,9 +233,13 @@ public class LivePreview {
 	}
 
 	/**
-	 * 미리보기를 추적 중인 Source 의 맨 위 줄 위치로 스크롤한다.
+	 * 미리보기를 추적 중인 Source 의 맨 위 줄 위치로 스크롤한다. 갱신을 멈춘 동안에는 건너뛴 것만 기억한다.
 	 */
 	private void syncScroll() {
+		if (_paused) {
+			_scrollSkipped = true;
+			return;
+		}
 		if (_preview.getControl().isDisposed() || _tracked == null) {
 			return;
 		}
