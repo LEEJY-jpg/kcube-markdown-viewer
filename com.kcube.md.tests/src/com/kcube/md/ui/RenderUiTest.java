@@ -21,7 +21,7 @@ import org.junit.jupiter.api.Test;
 import com.kcube.md.util.JsUtils;
 
 /**
- * 다시 렌더링할 때 바뀐 블록만 바꾸는 동작과 스크롤 위치 보관, 가려진 Markdown Preview 뷰의 일시 중지.
+ * 다시 렌더링할 때 바뀐 블록만 바꾸는 동작과 스크롤 위치 보관, 검색 강조, 가려진 Markdown Preview 뷰의 일시 중지.
  */
 class RenderUiTest {
 
@@ -185,6 +185,26 @@ class RenderUiTest {
 		waitForText(browser, "덧붙인 글");
 		Workspace.waitFor("image loads", () -> Boolean.TRUE.equals(browser.evaluate("return kcImage.naturalWidth > 0;")));
 		assertEquals(Boolean.TRUE, browser.evaluate("return content.querySelector('img') === kcImage && failedImages.size === 0;"));
+	}
+
+	/** 검색 강조는 1000곳까지만 하고, 다시 렌더링해도 일치 항목으로 스크롤하지 않는다 */
+	@Test
+	void searchLimitsHitsAndKeepsScroll() throws Exception {
+		_ws.open(_ws.file("a.md", "찾기\n\n" + "가 ".repeat(1500) + "\n\n" + document(60)), Workspace.SPLIT);
+		Browser browser = _ws.browser();
+		waitForText(browser, "마지막 글");
+		sleep(300);
+		browser.execute("openSearch(); searchInput.value = '가'; runSearch(false, true);");
+		assertEquals("1/1000+", browser.evaluate("return searchCount.textContent;"));
+		assertEquals(1000, (int) number(browser, "return content.querySelectorAll('mark.kc-hit').length;"));
+		browser.execute("searchInput.value = '찾기'; runSearch(false, true);");
+		assertEquals("1/1", browser.evaluate("return searchCount.textContent;"));
+		browser.execute("window.scrollTo(0, 900);");
+		double y = number(browser, "return window.pageYOffset;");
+		assertTrue(y > 500, "preview scrolled: " + y);
+		browser.execute("renderMarkdown(" + JsUtils.toJsString(_ws.document().get() + "\n덧붙인 글\n") + ", currentBaseUri);");
+		assertEquals("1/1", browser.evaluate("return searchCount.textContent;"));
+		assertEquals(y, number(browser, "return window.pageYOffset;"), 1, "scroll kept");
 	}
 
 	/**

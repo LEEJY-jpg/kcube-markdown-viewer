@@ -16,6 +16,10 @@ var searchIndex = -1;
 var searchComposing = false;
 /** 검색어 입력 디바운스 지연 시간(ms) */
 var SEARCH_DEBOUNCE_MS = 150;
+/** 강조하는 일치의 최대 개수. 큰 문서에서 짧은 검색어는 일치가 수만 곳이라, 모두 감싸면 검색과 다시 렌더링이 느려진다 */
+var SEARCH_MAX_HITS = 1000;
+/** 일치가 최대 개수보다 많아 나머지를 강조하지 않았는지 여부 */
+var searchTruncated = false;
 /** 예약된 검색 디바운스 타이머 ID (없으면 0) */
 var searchDebounceTimer = 0;
 
@@ -72,6 +76,7 @@ function clearHighlights() {
 	}
 	searchHits = [];
 	searchIndex = -1;
+	searchTruncated = false;
 }
 
 /**
@@ -145,7 +150,7 @@ function runSearch(keepIndex, scroll) {
 			nodes.push(walker.currentNode);
 		}
 	}
-	for (var i = 0; i < nodes.length; i++) {
+	for (var i = 0; i < nodes.length && !searchTruncated; i++) {
 		highlightNode(nodes[i], regex);
 	}
 	if (searchHits.length > 0) {
@@ -156,7 +161,7 @@ function runSearch(keepIndex, scroll) {
 }
 
 /**
- * 텍스트 노드 하나에서 일치 부분을 mark 로 감싼다.
+ * 텍스트 노드 하나에서 일치 부분을 mark 로 감싼다. 강조가 SEARCH_MAX_HITS 곳이 되면 그 뒤의 일치는 두고 searchTruncated 를 켠다.
  * @param {Text} node 텍스트 노드
  * @param {RegExp} regex 검색 정규식 (g, i 플래그)
  */
@@ -172,6 +177,9 @@ function highlightNode(node, regex) {
 	while (match) {
 		if (match[0].length === 0) {
 			regex.lastIndex++;
+		} else if (searchHits.length >= SEARCH_MAX_HITS) {
+			searchTruncated = true;
+			break;
 		} else {
 			if (match.index > last) {
 				fragment.appendChild(document.createTextNode(text.substring(last, match.index)));
@@ -236,16 +244,16 @@ function updateCount() {
 	} else if (searchHits.length === 0) {
 		searchCount.textContent = '0/0';
 	} else {
-		searchCount.textContent = (searchIndex + 1) + '/' + searchHits.length;
+		searchCount.textContent = (searchIndex + 1) + '/' + searchHits.length + (searchTruncated ? '+' : '');
 	}
 }
 
 /**
- * 재렌더링 후 검색바가 열려 있으면 검색을 다시 적용한다.
+ * 재렌더링 후 검색바가 열려 있으면 검색을 다시 적용한다. 보던 화면이 튀지 않도록 일치 항목으로 스크롤하지 않는다.
  */
 function reapplySearch() {
 	if (searchBar.style.display === 'flex') {
-		runSearch(true, true);
+		runSearch(true, false);
 	}
 }
 

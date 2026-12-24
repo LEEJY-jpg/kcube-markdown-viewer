@@ -85,11 +85,11 @@
 
 ### 3.4 Preview search
 - Ctrl/Cmd+F opens a search bar at the top right of the Preview (**case-insensitive**, Korean supported).
-- Enter / F3 moves to the next match, Shift+Enter to the previous one (wraps around); Esc or the ✕ button closes the bar and removes the highlights. A `n/m` counter is displayed.
+- Enter / F3 moves to the next match, Shift+Enter to the previous one (wraps around); Esc or the ✕ button closes the bar and removes the highlights. A `n/m` counter is displayed. Only the first 1,000 matches are highlighted; when there are more, the counter reads `n/1000+`, so that search and re-rendering stay fast on large documents.
 - Implemented in JS (`web/js/search.js`): matches in text nodes are wrapped in `<mark class="kc-hit">`, and the current match gets `kc-hit-active`.
 - Not searched: the code block header (language label, copy button) and collapsed (hidden) code.
 - While Hangul/IME composition is in progress the search is not run; it runs when composition ends.
-- If the preview is re-rendered while the search bar is open (the user edits the source), the search is re-applied and the current position is kept (`reapplySearch()`).
+- If the preview is re-rendered while the search bar is open (the user edits the source), the search is re-applied and the current match number is kept, without scrolling the page (`reapplySearch()`).
 - When the Preview tab is active, the Eclipse **Find** global action is connected to opening this search bar (`MarkdownEditorContributor`, `MarkdownMultiPageEditor.openPreviewSearch()`). Special regular-expression characters in the query are treated as plain text.
 
 ### 3.5 Preview font
