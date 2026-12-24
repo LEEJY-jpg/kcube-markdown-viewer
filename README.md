@@ -33,6 +33,7 @@ An Eclipse plug-in that lets you edit Markdown (`.md`, `.markdown`) files and pr
 - **Project link check**: Markdown > *Check Links in Project* finds broken links in every Markdown file of the project and lists them in the Problems view. Right-click a project, folder, or file and choose *Check Markdown Links* to check only that.
 - **Links follow renames**: Renaming or moving a file or folder in the Project Explorer updates the Markdown links that point to it, and the relative paths inside moved documents. Addresses in HTML tags (such as `<img src>`) are not updated.
 - **Preferences**: Window > Preferences > *KCube Markdown Viewer* sets the tab shown first, the folder for pasted images, double-click to edit, folding, and updating the table of contents on save (off by default).
+- **Copy as Rich Text**: Markdown > *Copy as Rich Text* (also on the toolbar and in the Source context menu) copies the rendered document so you can paste it into mail, wiki pages, or Word with headings, tables, code colors, images, and diagrams. Select text in the Source to copy only those lines. Math is pasted as TeX source.
 - **Export to HTML**: File > *Export to HTML...* (or the toolbar button) writes a single HTML file with the images, diagrams, and math included. Send it to people without Eclipse, or open it in a browser and print it to PDF.
 - **Fully offline**: markdown-it, highlight.js, Mermaid, KaTeX, and CSS are bundled in the plug-in. No CDN is used.
 

@@ -216,6 +216,13 @@
 - 이미지 폴더는 문서 기준의 상대 경로만 받는다. 가져온 설정에 쓸 수 없는 값이 있으면 `images` 를 쓴다.
 - Source 의 오른쪽 클릭 메뉴 *Preferences...* 에도 이 화면이 나온다.
 
+### 3.21 서식 있는 복사
+- 명령 `com.kcube.md.command.copyRichText` (Markdown 메뉴, 툴바, Source 우클릭, Markdown Preview 뷰 툴바). 클립보드에 HTML 과 Markdown 원문(일반 글자)을 함께 넣는다.
+- Source 가 보이는 탭(Source, Split)에서 글자를 골랐으면 그 글자가 걸친 줄 전체를, 아니면 문서 전체를 복사한다. 고른 줄만 따로 렌더링하므로 범위 밖에 정의한 참조 링크·각주는 풀리지 않는다.
+- 렌더링은 HTML 내보내기와 같은 경로(`exportHtml` 의 `richCopy` 인자)를 쓴다. 메일·워드는 `<style>` 과 클래스를 버리므로 `js/richcopy.js` 가 서식을 태그의 `style` 에 넣는다.
+- mermaid 는 SVG 를 붙여 넣을 수 없어 PNG 로 바꾼다. `foreignObject` 가 있으면 canvas 로 옮길 수 없으므로 `htmlLabels: false` 로 다시 그린다. 그릴 수 없으면 원문을 코드로 남긴다.
+- 수식은 TeX 원문, 체크박스는 ☑/☐ 글자로 바꾸고, `http(s)`·`mailto` 가 아닌 링크는 글자만 남긴다. 로컬 이미지는 data URI 다 (붙여 넣는 프로그램이 지원해야 보인다).
+
 ## 4. 아키텍처
 
 ### 4.1 구성
@@ -235,7 +242,7 @@ kcube-markdown-viewer/
 │   ├── web/                                # 기존 JS 뷰어 (오프라인 동작)
 │   │   ├── viewer.html
 │   │   ├── css/                            # bootstrap, highlight 테마, MarkDownViewer.css, viewer.css, export.css(내보낸 파일 전용)
-│   │   ├── js/                             # markdown-it, highlight.js, html.js, frontmatter.js, gfm.js, math.js, viewer.js, search.js, zoom.js, export.js
+│   │   ├── js/                             # markdown-it, highlight.js, html.js, frontmatter.js, gfm.js, math.js, viewer.js, search.js, zoom.js, export.js, richcopy.js
 │   │   └── katex/                          # KaTeX 0.16.11 (min js/css, woff2 글꼴)
 │   └── src/com/kcube/md/
 │       ├── editor/
@@ -289,7 +296,8 @@ kcube-markdown-viewer/
 │       │   └── Settings.java, SettingsDefaults.java, SettingsPage.java # 설정값, 기본값, 설정 화면
 │       ├── export/
 │       │   ├── ExportHtmlHandler.java          # HTML 내보내기 명령 (저장 위치·결과 대화상자)
-│       │   └── HtmlExporter.java               # 본문에 CSS·이미지·글꼴을 넣어 HTML 파일로 저장
+│       │   ├── CopyRichTextHandler.java        # 서식 있는 복사 명령
+│       │   └── HtmlExporter.java               # 본문에 CSS·이미지·글꼴을 넣어 HTML 파일로 저장, 복사용 HTML
 │       └── util/
 │           ├── BlockScanner.java               # 인용·목록·코드 블록 해석 (표·헤딩·링크 공용)
 │           ├── FrontMatter.java                # front matter 찾기
@@ -330,7 +338,7 @@ kcube-markdown-viewer/
 - `org.eclipse.ui.preferencePages`, `org.eclipse.ui.keywords`, `org.eclipse.core.runtime.preferences` — 설정 화면과 기본값
 
 ### 4.4 Java ↔ JS 연동 규칙
-- JS 진입점 (Java 에서 `browser.execute` 로 호출): `renderMarkdown(markdown, baseUri)`, `applyFont(family, sizePx)`, `applyTheme(dark, background)`, `openSearch()`, `scrollToLine(line)`, `setZoom(percent)`, `stepZoom(direction, source)`, `exportHtml(token, markdown, baseUri)`, `scrollToAnchor(fragment)`, `showBrokenLinks(baseUri, hrefs, reasons)`. `getTopLine()` 은 `browser.evaluate` 로 읽는다
+- JS 진입점 (Java 에서 `browser.execute` 로 호출): `renderMarkdown(markdown, baseUri)`, `applyFont(family, sizePx)`, `applyTheme(dark, background)`, `openSearch()`, `scrollToLine(line)`, `setZoom(percent)`, `stepZoom(direction, source)`, `exportHtml(token, markdown, baseUri, richCopy)`, `scrollToAnchor(fragment)`, `showBrokenLinks(baseUri, hrefs, reasons)`. `getTopLine()` 은 `browser.evaluate` 로 읽는다
 - 뷰어 페이지 로드: `FrameworkUtil.getBundle(...).getEntry("web/viewer.html")` → `FileLocator.toFileURL()` → `browser.setUrl()`
 - 문자열 전달은 반드시 `JsUtils.toJsString()` 사용
   - `"`, `\`, `\n`, `\r`, `\u2028`, `\u2029` 이스케이프

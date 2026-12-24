@@ -216,6 +216,13 @@
 - The image folder must be relative to the document. If imported preferences contain an unusable value, `images` is used.
 - *Preferences...* in the context menu of the Source shows this page too.
 
+### 3.21 Copy as rich text
+- Command `com.kcube.md.command.copyRichText` (Markdown menu, toolbar, Source context menu, Markdown Preview view toolbar). It puts both HTML and the Markdown source (plain text) on the clipboard.
+- When the Source is visible (Source or Split tab) and text is selected, the whole lines touched by the selection are copied; otherwise the whole document. The lines are rendered on their own, so reference links and footnotes defined outside them are not resolved.
+- Rendering shares the HTML export path (the `richCopy` argument of `exportHtml`). Mail programs and Word drop `<style>` and classes, so `js/richcopy.js` writes the formatting into each tag's `style`.
+- SVG cannot be pasted, so mermaid diagrams become PNG. A canvas cannot take `foreignObject`, so they are drawn again with `htmlLabels: false`. A diagram that cannot be drawn is left as source code.
+- Math becomes TeX source, checkboxes become ☑/☐ characters, and links other than `http(s)` and `mailto` keep only their text. Local images are data URIs (the target program has to support them).
+
 ## 4. Architecture
 
 ### 4.1 Layout
@@ -235,7 +242,7 @@ kcube-markdown-viewer/
 │   ├── web/                                # existing JS viewer (works offline)
 │   │   ├── viewer.html
 │   │   ├── css/                            # bootstrap, highlight theme, MarkDownViewer.css, viewer.css, export.css (exported files only)
-│   │   ├── js/                             # markdown-it, highlight.js, html.js, frontmatter.js, gfm.js, math.js, viewer.js, search.js, zoom.js, export.js
+│   │   ├── js/                             # markdown-it, highlight.js, html.js, frontmatter.js, gfm.js, math.js, viewer.js, search.js, zoom.js, export.js, richcopy.js
 │   │   └── katex/                          # KaTeX 0.16.11 (min js/css, woff2 fonts)
 │   └── src/com/kcube/md/
 │       ├── editor/
@@ -289,7 +296,8 @@ kcube-markdown-viewer/
 │       │   └── Settings.java, SettingsDefaults.java, SettingsPage.java # values, defaults, preference page
 │       ├── export/
 │       │   ├── ExportHtmlHandler.java          # Export to HTML command (target and result dialogs)
-│       │   └── HtmlExporter.java               # adds CSS, images, and fonts and writes the HTML file
+│       │   ├── CopyRichTextHandler.java        # Copy as Rich Text command
+│       │   └── HtmlExporter.java               # adds CSS, images, and fonts and writes the HTML file; HTML for copying
 │       └── util/
 │           ├── BlockScanner.java               # quotes, lists, and code blocks (tables, headings, links)
 │           ├── FrontMatter.java                # finds the front matter
@@ -330,7 +338,7 @@ kcube-markdown-viewer/
 - `org.eclipse.ui.preferencePages`, `org.eclipse.ui.keywords`, `org.eclipse.core.runtime.preferences` — preference page and defaults
 
 ### 4.4 Java ↔ JS integration rules
-- JS entry points (called from Java with `browser.execute`): `renderMarkdown(markdown, baseUri)`, `applyFont(family, sizePx)`, `applyTheme(dark, background)`, `openSearch()`, `scrollToLine(line)`, `setZoom(percent)`, `stepZoom(direction, source)`, `exportHtml(token, markdown, baseUri)`, `scrollToAnchor(fragment)`, `showBrokenLinks(baseUri, hrefs, reasons)`; `getTopLine()` is read with `browser.evaluate`
+- JS entry points (called from Java with `browser.execute`): `renderMarkdown(markdown, baseUri)`, `applyFont(family, sizePx)`, `applyTheme(dark, background)`, `openSearch()`, `scrollToLine(line)`, `setZoom(percent)`, `stepZoom(direction, source)`, `exportHtml(token, markdown, baseUri, richCopy)`, `scrollToAnchor(fragment)`, `showBrokenLinks(baseUri, hrefs, reasons)`; `getTopLine()` is read with `browser.evaluate`
 - Loading the viewer page: `FrameworkUtil.getBundle(...).getEntry("web/viewer.html")` → `FileLocator.toFileURL()` → `browser.setUrl()`
 - Always use `JsUtils.toJsString()` to pass strings
   - Escape `"`, `\`, `\n`, `\r`, ` `, ` `

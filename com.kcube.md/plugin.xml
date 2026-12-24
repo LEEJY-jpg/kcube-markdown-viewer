@@ -38,6 +38,11 @@
          name="Export to HTML..."/>
       <command
          categoryId="com.kcube.md.commands"
+         description="Copy the rendered document, or the selected lines, to paste into mail, wiki pages, or Word"
+         id="com.kcube.md.command.copyRichText"
+         name="Copy as Rich Text"/>
+      <command
+         categoryId="com.kcube.md.commands"
          description="Align the columns of the Markdown table at the cursor, or of all tables in the selection"
          id="com.kcube.md.command.formatTable"
          name="Format Table"/>
@@ -190,6 +195,9 @@
 
    <extension point="org.eclipse.ui.commandImages">
       <image
+         commandId="com.kcube.md.command.copyRichText"
+         icon="icons/copy_rich.png"/>
+      <image
          commandId="com.kcube.md.command.exportHtml"
          icon="icons/export_html.png"/>
       <image
@@ -257,11 +265,17 @@
             <separator
                name="export"
                visible="true"/>
+            <command commandId="com.kcube.md.command.copyRichText"/>
             <command commandId="com.kcube.md.command.exportHtml"/>
          </menu>
       </menuContribution>
       <menuContribution locationURI="popup:#TextEditorContext?after=additions">
          <command commandId="com.kcube.md.command.formatTable">
+            <visibleWhen checkEnabled="false">
+               <reference definitionId="com.kcube.md.editorActive"/>
+            </visibleWhen>
+         </command>
+         <command commandId="com.kcube.md.command.copyRichText">
             <visibleWhen checkEnabled="false">
                <reference definitionId="com.kcube.md.editorActive"/>
             </visibleWhen>
@@ -303,6 +317,11 @@
                   <reference definitionId="com.kcube.md.editorActive"/>
                </visibleWhen>
             </command>
+            <command commandId="com.kcube.md.command.copyRichText">
+               <visibleWhen checkEnabled="false">
+                  <reference definitionId="com.kcube.md.editorActive"/>
+               </visibleWhen>
+            </command>
             <command commandId="com.kcube.md.command.exportHtml">
                <visibleWhen checkEnabled="false">
                   <reference definitionId="com.kcube.md.editorActive"/>
@@ -311,6 +330,7 @@
          </toolbar>
       </menuContribution>
       <menuContribution locationURI="toolbar:com.kcube.md.preview?after=additions">
+         <command commandId="com.kcube.md.command.copyRichText"/>
          <command commandId="com.kcube.md.command.exportHtml"/>
       </menuContribution>
    </extension>
@@ -320,6 +340,13 @@
       <handler
          class="com.kcube.md.export.ExportHtmlHandler"
          commandId="com.kcube.md.command.exportHtml">
+         <enabledWhen>
+            <reference definitionId="com.kcube.md.editorActive"/>
+         </enabledWhen>
+      </handler>
+      <handler
+         class="com.kcube.md.export.CopyRichTextHandler"
+         commandId="com.kcube.md.command.copyRichText">
          <enabledWhen>
             <reference definitionId="com.kcube.md.editorActive"/>
          </enabledWhen>

@@ -7,13 +7,21 @@ import org.eclipse.core.runtime.IProgressMonitor;
 import org.eclipse.jface.dialogs.ErrorDialog;
 import org.eclipse.core.runtime.IStatus;
 import org.eclipse.core.runtime.Status;
+import org.eclipse.jface.text.BadLocationException;
 import org.eclipse.jface.text.IDocument;
+import org.eclipse.jface.text.IRegion;
+import org.eclipse.jface.text.ITextSelection;
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.SWTError;
 import org.eclipse.swt.SWTException;
 import org.eclipse.swt.custom.CTabFolder;
+import org.eclipse.swt.dnd.Clipboard;
+import org.eclipse.swt.dnd.HTMLTransfer;
+import org.eclipse.swt.dnd.TextTransfer;
+import org.eclipse.swt.dnd.Transfer;
 import org.eclipse.swt.layout.FillLayout;
 import org.eclipse.swt.widgets.Composite;
+import org.eclipse.swt.widgets.Display;
 import org.eclipse.swt.widgets.Label;
 import org.eclipse.ui.IEditorInput;
 import org.eclipse.ui.IEditorSite;
@@ -265,6 +273,54 @@ public class MarkdownMultiPageEditor extends MultiPageEditorPart implements Anch
 		}
 		return HtmlExporter.export(_preview, document.get(), EditorInputs.baseUri(getEditorInput()),
 				getEditorInput().getName(), target);
+	}
+
+	/**
+	 * 서식 있는 HTML 과 Markdown 원문을 클립보드에 넣는다. Source 가 보이고 글자를 골랐으면 그 줄들만, 아니면 문서
+	 * 전체를 복사한다.
+	 *
+	 * @return 클립보드에 넣으면 완료된다. 실패하면 예외로 완료된다
+	 */
+	public CompletableFuture<Void> copyRichText() {
+		IDocument document = getDocument();
+		if (_preview == null || document == null) {
+			return CompletableFuture.failedFuture(new IllegalStateException("Preview is not available."));
+		}
+		String markdown = isSourcePage(getActivePage()) ? selectedLines(document) : "";
+		String source = markdown.isBlank() ? document.get() : markdown;
+		Display display = getSite().getShell().getDisplay();
+		return HtmlExporter.richText(_preview, source, EditorInputs.baseUri(getEditorInput())).thenAccept(html -> {
+			Clipboard clipboard = new Clipboard(display);
+			try {
+				clipboard.setContents(new Object[] { html, source },
+						new Transfer[] { HTMLTransfer.getInstance(), TextTransfer.getInstance() });
+			} finally {
+				clipboard.dispose();
+			}
+		});
+	}
+
+	/**
+	 * 고른 글자가 걸친 줄 전체를 돌려준다. 줄 중간에서 골라도 헤딩·목록·표 서식이 유지된다.
+	 *
+	 * @param document 편집 중인 문서
+	 * @return 고른 줄들. 고른 글자가 없으면 빈 문자열
+	 */
+	private String selectedLines(IDocument document) {
+		if (!(_textEditor.getSelectionProvider().getSelection() instanceof ITextSelection selection)
+				|| selection.getLength() <= 0) {
+			return "";
+		}
+		try {
+			IRegion first = document.getLineInformationOfOffset(selection.getOffset());
+			IRegion last = document.getLineInformationOfOffset(selection.getOffset() + selection.getLength() - 1);
+			return document.get(first.getOffset(), last.getOffset() + last.getLength() - first.getOffset());
+		} catch (BadLocationException e) {
+			if (_log.isWarnEnabled()) {
+				_log.warn("Failed to read the selected lines", e);
+			}
+			return "";
+		}
 	}
 
 	/**

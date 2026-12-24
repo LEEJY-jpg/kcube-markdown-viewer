@@ -61,13 +61,30 @@ public final class HtmlExporter {
 	 */
 	public static CompletableFuture<Path> export(MarkdownBrowser browser, String markdown, String baseUri,
 			String defaultTitle, Path target) {
-		return browser.exportBody(markdown, baseUri).thenApply(body -> {
+		return browser.exportBody(markdown, baseUri, false).thenApply(body -> {
 			try {
 				return Files.writeString(target, toDocument(body, defaultTitle), StandardCharsets.UTF_8);
 			} catch (IOException e) {
 				throw new UncheckedIOException(e);
 			}
 		});
+	}
+
+	/**
+	 * 클립보드에 넣을 서식 있는 HTML 을 만든다. 서식은 태그에 직접 들어 있고 로컬 이미지와 다이어그램은 data URI 다.
+	 * UI 스레드에서 호출해야 하며, 결과도 UI 스레드에서 완료된다.
+	 *
+	 * @param browser  렌더링에 쓸 미리보기 브라우저
+	 * @param markdown Markdown 원문
+	 * @param baseUri  md 파일 폴더 URI (없으면 빈 문자열)
+	 * @return HTML 조각. 렌더링에 실패하면 예외로 완료된다
+	 */
+	public static CompletableFuture<String> richText(MarkdownBrowser browser, String markdown, String baseUri) {
+		// charset 을 밝히지 않으면 macOS 의 일부 프로그램이 한글을 잘못 읽는다
+		return browser.exportBody(markdown, baseUri, true)
+				.thenApply(body -> "<meta charset=\"utf-8\"><div style=\"font-family:-apple-system,'Segoe UI','Malgun Gothic',"
+						+ "'Apple SD Gothic Neo',sans-serif;font-size:11pt;line-height:1.6;color:#1f2328;\">" + embedImages(body)
+						+ "</div>");
 	}
 
 	/**

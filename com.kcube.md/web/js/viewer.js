@@ -265,7 +265,7 @@ var mermaidLastSvg = [];
 var mermaidSeq = 0;
 /** mermaid 렌더링 요소 ID 생성용 카운터 */
 var mermaidId = 0;
-/** mermaid 에 마지막으로 초기화한 테마 (없으면 빈 문자열) */
+/** mermaid 에 마지막으로 초기화한 테마와 글자 방식 (없으면 빈 문자열) */
 var mermaidTheme = '';
 /** 그리기 작업을 한 번에 하나씩 실행하는 대기열. 테마가 다른 그리기(HTML 내보내기)가 끼어들어도 섞이지 않게 한다. */
 var mermaidQueue = Promise.resolve();
@@ -318,17 +318,20 @@ function isDarkBackground() {
  * mermaid 원문 하나를 SVG 로 그린다. 같은 테마·원문은 캐시를 쓴다. mermaid.min.js 를 먼저 불러와 두어야 한다.
  * @param {string} theme mermaid 테마 (dark 또는 default)
  * @param {string} source mermaid 원문
+ * @param {boolean=} plain 글자를 HTML(foreignObject) 대신 SVG 요소로 그리면 true. PNG 로 바꿀 때 쓴다
  * @returns {Promise<string>} SVG 문자열. 문법 오류면 거부된다
  */
-function drawMermaid(theme, source) {
-	var key = theme + '\n' + source;
+function drawMermaid(theme, source, plain) {
+	var config = plain ? theme + ' plain' : theme;
+	var key = config + '\n' + source;
 	var job = mermaidQueue.then(async function() {
 		if (mermaidCache[key] !== undefined) {
 			return mermaidCache[key];
 		}
-		if (theme !== mermaidTheme) {
-			mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', suppressErrorRendering: true, theme: theme });
-			mermaidTheme = theme;
+		if (config !== mermaidTheme) {
+			mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', suppressErrorRendering: true, theme: theme,
+				htmlLabels: !plain, flowchart: { htmlLabels: !plain } });
+			mermaidTheme = config;
 		}
 		var id = 'kc-mermaid-' + (++mermaidId);
 		var svg;

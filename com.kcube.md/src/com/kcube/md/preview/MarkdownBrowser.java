@@ -433,9 +433,10 @@ public class MarkdownBrowser {
 	 *
 	 * @param markdown Markdown 원문
 	 * @param baseUri  md 파일 폴더 URI (없으면 빈 문자열)
+	 * @param richCopy 서식 있는 복사용(서식을 태그에 넣고 다이어그램은 PNG)이면 true
 	 * @return 본문. UI 스레드에서 완료되며, 실패하거나 {@value #EXPORT_TIMEOUT_MS}ms 를 넘기면 예외로 완료된다
 	 */
-	public CompletableFuture<ExportedBody> exportBody(String markdown, String baseUri) {
+	public CompletableFuture<ExportedBody> exportBody(String markdown, String baseUri, boolean richCopy) {
 		if (_browser.isDisposed() || !isSupported()) {
 			return CompletableFuture.failedFuture(new IllegalStateException("Preview is not available."));
 		}
@@ -452,7 +453,7 @@ public class MarkdownBrowser {
 		});
 		Runnable start = () -> {
 			String script = "exportHtml(" + JsUtils.toJsString(token) + "," + JsUtils.toJsString(markdown) + ","
-					+ JsUtils.toJsString(baseUri) + ");";
+					+ JsUtils.toJsString(baseUri) + "," + richCopy + ");";
 			if (!_browser.execute(script)) {
 				result.completeExceptionally(new IllegalStateException("Failed to execute exportHtml script."));
 			}

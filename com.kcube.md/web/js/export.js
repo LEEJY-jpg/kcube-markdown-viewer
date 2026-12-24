@@ -11,24 +11,28 @@
  * @param {string} token 요청을 구분하는 값. 이미지 자리 표시 이름에도 쓴다
  * @param {string} markdown 원본 Markdown 텍스트
  * @param {string} baseUri md 파일이 있는 폴더 URI (없으면 빈 문자열)
+ * @param {boolean=} richCopy 서식 있는 복사용이면 true. 서식을 태그에 넣고 다이어그램을 PNG 로 바꾼다
  */
-async function exportHtml(token, markdown, baseUri) {
+async function exportHtml(token, markdown, baseUri, richCopy) {
 	try {
 		// 화면과 연결되지 않은 문서에서 만들어 이미지 요청이나 이벤트 처리가 일어나지 않게 한다
 		var root = document.implementation.createHTMLDocument('').createElement('div');
 		root.innerHTML = md.render(markdown || '');
 		linkCodeUrls(root);
 		var images = markExportImages(root, token, baseUri);
-		if (root.querySelector('.kc-math')) {
+		if (!richCopy && root.querySelector('.kc-math')) {
 			await loadKatex();
 			fillMath(root);
 		}
-		await exportMermaid(root);
+		await exportMermaid(root, richCopy);
 		headingAnchors(root).forEach(function(anchor) {
 			if (anchor.name) {
 				anchor.element.id = anchor.name;
 			}
 		});
+		if (richCopy) {
+			prepareRichCopy(root);
+		}
 		stripViewerParts(root);
 		window.kcExported(token, root.innerHTML, exportTitle(root), images.urls, images.sources, null);
 	} catch (err) {
@@ -84,19 +88,35 @@ function markExportImages(root, token, baseUri) {
 /**
  * mermaid 코드 블록을 밝은 테마 SVG 로 바꾼다. 문법 오류는 해당 블록에만 표시한다.
  * @param {HTMLElement} root 렌더링 결과를 담은 요소
+ * @param {boolean=} png SVG 대신 PNG 그림을 넣으면 true. 그릴 수 없는 다이어그램은 원문을 남긴다
  * @returns {Promise<void>} 모든 블록 처리가 끝나면 이행되는 Promise
  */
-async function exportMermaid(root) {
+async function exportMermaid(root, png) {
 	var blocks = root.querySelectorAll('pre.kc-mermaid');
 	if (!blocks.length) {
 		return;
 	}
 	await loadMermaid();
 	for (var i = 0; i < blocks.length; i++) {
+		var source = blocks[i].getAttribute('data-source');
+		var svg;
 		try {
-			blocks[i].innerHTML = await drawMermaid('default', blocks[i].getAttribute('data-source'));
+			svg = await drawMermaid('default', source, png);
 		} catch (err) {
 			blocks[i].innerHTML = mermaidErrorHtml(err);
+			continue;
+		}
+		if (!png) {
+			blocks[i].innerHTML = svg;
+			continue;
+		}
+		try {
+			var image = await svgToPngImage(svg);
+			blocks[i].textContent = '';
+			blocks[i].appendChild(image);
+		} catch (err) {
+			blocks[i].classList.remove('kc-mermaid');
+			blocks[i].textContent = source;
 		}
 	}
 }
