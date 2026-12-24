@@ -121,6 +121,7 @@
 - The Split and Source tabs are the same editor, so the position stays; Preview ↔ Split works like Preview ↔ Source.
 - The *Markdown Preview* view and the Split tab preview follow the tracked editor's Source scrolling (`IViewportListener`, 30 ms coalescing) and re-sync after each re-render. Preview scrolling does not move the Source.
 - Images and mermaid diagrams that finish loading after the scroll can still shift the position slightly.
+- Double-clicking the Preview calls `kcEditSource(line, word)` and opens that line in the Source. In multi-line paragraphs and code blocks the line breaks inside the block are counted to find the exact line, and the word is selected when it appears only once in the line. Links, buttons, checkboxes, and `summary` are excluded. The Preview tab switches to the Source tab; the Split tab and the view go to the editor they follow.
 
 ### 3.10 Source syntax colors
 - `MarkdownTextEditor` uses `MarkdownSourceViewerConfiguration`, which keeps the default text editor configuration (`TextSourceViewerConfiguration`: spell checking, hyperlinks, etc.) and only adds syntax colors (`source/` package).

@@ -14,12 +14,15 @@ import org.eclipse.core.resources.ResourcesPlugin;
 import org.eclipse.core.runtime.CoreException;
 import org.eclipse.jface.text.IDocument;
 import org.eclipse.jface.text.source.ISourceViewer;
+import org.eclipse.swt.SWT;
 import org.eclipse.swt.browser.Browser;
 import org.eclipse.swt.custom.CTabFolder;
 import org.eclipse.swt.custom.StyledText;
+import org.eclipse.swt.graphics.Point;
 import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Control;
 import org.eclipse.swt.widgets.Display;
+import org.eclipse.swt.widgets.Event;
 import org.eclipse.ui.IWorkbenchPage;
 import org.eclipse.ui.PlatformUI;
 import org.eclipse.ui.handlers.IHandlerService;
@@ -102,16 +105,21 @@ final class Workspace implements AutoCloseable {
 	 * @param tab 보여 줄 탭
 	 */
 	void show(int tab) {
-		CTabFolder folder = find(text().getShell(), CTabFolder.class).stream()
-				.filter(f -> f.getItemCount() == 3 && "Split".equals(f.getItem(SPLIT).getText())).findFirst().orElseThrow();
+		CTabFolder folder = folder();
 		folder.setSelection(tab);
-		org.eclipse.swt.widgets.Event event = new org.eclipse.swt.widgets.Event();
+		Event event = new Event();
 		event.item = folder.getItem(tab);
-		folder.notifyListeners(org.eclipse.swt.SWT.Selection, event);
+		folder.notifyListeners(SWT.Selection, event);
 		if (tab != PREVIEW) {
 			text().setFocus();
 		}
 		pump();
+	}
+
+	/** @return 에디터의 Source / Preview / Split 탭 */
+	CTabFolder folder() {
+		return find(text().getShell(), CTabFolder.class).stream()
+				.filter(f -> f.getItemCount() == 3 && "Split".equals(f.getItem(SPLIT).getText())).findFirst().orElseThrow();
 	}
 
 	/** @return 활성 워크벤치 페이지 */
@@ -154,7 +162,7 @@ final class Workspace implements AutoCloseable {
 
 	/** @return 커서(또는 선택 영역)를 ‸ 로 표시한 내용 */
 	String marked() {
-		org.eclipse.swt.graphics.Point range = viewer().getSelectedRange();
+		Point range = viewer().getSelectedRange();
 		StringBuilder text = new StringBuilder(document().get());
 		if (range.y > 0) {
 			text.insert(range.x + range.y, '‸');

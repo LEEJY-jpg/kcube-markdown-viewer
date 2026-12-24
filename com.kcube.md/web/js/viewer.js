@@ -846,3 +846,45 @@ function copyInlineCode(element, event) {
 	document.body.appendChild(overlay);
 	setTimeout(function() { document.body.removeChild(overlay); }, 600);
 }
+
+/**
+ * 더블클릭한 곳의 원본 줄을 구한다. 여러 줄로 쓴 문단과 코드 블록은 블록의 시작부터 줄바꿈을 센다.
+ * @param {Node} node 더블클릭으로 고른 글자가 있는 노드
+ * @param {number} offset 노드 안의 위치
+ * @returns {number} 원본 줄 번호 (0 부터). 원본을 알 수 없으면 -1
+ */
+function sourceLineAt(node, offset) {
+	var element = node.nodeType === Node.TEXT_NODE ? node.parentElement : node;
+	var block = element && element.closest('[data-line]');
+	if (!block || !content.contains(block)) {
+		return -1;
+	}
+	var line = Number(block.getAttribute('data-line'));
+	if (/^(TABLE|TR)$/.test(block.tagName)) {
+		return line; // 표의 한 줄은 원본에서도 한 줄이다
+	}
+	var code = element.closest('.code-container code');
+	var range = document.createRange();
+	range.setStart(code || block, 0);
+	range.setEnd(node, offset);
+	// 펜스 코드의 내용은 여는 줄 다음부터다
+	return line + (code ? 1 : 0) + range.toString().split('\n').length - 1;
+}
+
+/**
+ * 본문을 더블클릭하면 Source 에서 그 줄을 연다. 링크·버튼·체크박스처럼 스스로 동작하는 것은 제외한다.
+ * @param {MouseEvent} event 더블클릭 이벤트
+ */
+function onDoubleClick(event) {
+	if (typeof window.kcEditSource !== 'function' || event.target.closest('a[href], button, input, summary, .code-header')) {
+		return;
+	}
+	var selection = window.getSelection();
+	var selected = selection.rangeCount && content.contains(selection.anchorNode);
+	var line = selected ? sourceLineAt(selection.getRangeAt(0).startContainer, selection.getRangeAt(0).startOffset)
+			: sourceLineAt(event.target, 0);
+	if (line >= 0) {
+		window.kcEditSource(line, selected ? String(selection).trim() : '');
+	}
+}
+content.addEventListener('dblclick', onDoubleClick);

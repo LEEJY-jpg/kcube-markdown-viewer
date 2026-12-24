@@ -1,15 +1,22 @@
 package com.kcube.md.util;
 
+import org.eclipse.jface.text.BadLocationException;
+import org.eclipse.jface.text.IRegion;
 import org.eclipse.jface.text.ITextOperationTarget;
 import org.eclipse.jface.text.ITextViewer;
 import org.eclipse.jface.text.ITextViewerExtension5;
 import org.eclipse.swt.custom.StyledText;
 import org.eclipse.ui.texteditor.ITextEditor;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * 텍스트 에디터(Source)의 스크롤 위치를 원본 줄 번호로 읽고 쓴다. Preview 스크롤 동기화에 쓴다.
  */
 public final class SourceScroll {
+
+	/** 로거 */
+	private static final Logger _log = LoggerFactory.getLogger(SourceScroll.class);
 
 	private SourceScroll() {
 	}
@@ -61,5 +68,33 @@ public final class SourceScroll {
 			return;
 		}
 		viewer.setTopIndex((int) Math.floor(line));
+	}
+
+	/**
+	 * 줄을 골라 보여 준다. 낱말을 주고 그 낱말이 줄에 한 번만 있으면 낱말만 고른다.
+	 *
+	 * @param editor 텍스트 에디터 (null 허용)
+	 * @param line   원본 줄 번호 (0 부터)
+	 * @param word   고를 낱말 (없으면 빈 문자열)
+	 */
+	public static void select(ITextEditor editor, int line, String word) {
+		ITextViewer viewer = viewer(editor);
+		if (viewer == null || line < 0 || line >= viewer.getDocument().getNumberOfLines()) {
+			return;
+		}
+		try {
+			IRegion region = viewer.getDocument().getLineInformation(line);
+			String text = viewer.getDocument().get(region.getOffset(), region.getLength());
+			int at = word.isEmpty() ? -1 : text.indexOf(word);
+			if (at >= 0 && at == text.lastIndexOf(word)) {
+				editor.selectAndReveal(region.getOffset() + at, word.length());
+			} else {
+				editor.selectAndReveal(region.getOffset(), region.getLength());
+			}
+		} catch (BadLocationException e) {
+			if (_log.isDebugEnabled()) {
+				_log.debug("Line out of range: {}", line, e);
+			}
+		}
 	}
 }

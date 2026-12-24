@@ -7,9 +7,7 @@ import org.eclipse.core.runtime.IProgressMonitor;
 import org.eclipse.jface.dialogs.ErrorDialog;
 import org.eclipse.core.runtime.IStatus;
 import org.eclipse.core.runtime.Status;
-import org.eclipse.jface.text.BadLocationException;
 import org.eclipse.jface.text.IDocument;
-import org.eclipse.jface.text.IRegion;
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.SWTError;
 import org.eclipse.swt.SWTException;
@@ -136,6 +134,7 @@ public class MarkdownMultiPageEditor extends MultiPageEditorPart implements Anch
 		try {
 			_preview = new MarkdownBrowser(page);
 			_preview.setTaskToggleHandler((line, checked) -> TaskToggle.apply(getDocument(), line, checked));
+			_preview.setEditHandler(this::editSource);
 		} catch (SWTError | SWTException e) {
 			if (_log.isErrorEnabled()) {
 				_log.error("Failed to create browser for preview", e);
@@ -316,18 +315,24 @@ public class MarkdownMultiPageEditor extends MultiPageEditorPart implements Anch
 			_preview.scrollToLine(heading.getLine());
 			return;
 		}
-		IDocument document = getDocument();
-		if (document == null || heading.getLine() >= document.getNumberOfLines()) {
+		SourceScroll.select(_textEditor, heading.getLine(), "");
+	}
+
+	/**
+	 * Source 의 줄을 골라 바로 고칠 수 있게 한다. Preview 탭이면 Source 탭으로 바꾸고, Split 탭이면 그대로 둔다.
+	 *
+	 * @param line 원본 줄 번호 (0 부터)
+	 * @param word 줄에서 고를 낱말 (없으면 빈 문자열)
+	 */
+	public void editSource(int line, String word) {
+		if (_textEditor == null) {
 			return;
 		}
-		try {
-			IRegion region = document.getLineInformation(heading.getLine());
-			_textEditor.selectAndReveal(region.getOffset(), region.getLength());
-		} catch (BadLocationException e) {
-			if (_log.isDebugEnabled()) {
-				_log.debug("Heading line out of range: {}", heading, e);
-			}
+		if (!isSourcePage(getActivePage())) {
+			setActivePage(PAGE_SOURCE);
 		}
+		SourceScroll.select(_textEditor, line, word);
+		_textEditor.setFocus();
 	}
 
 	/**

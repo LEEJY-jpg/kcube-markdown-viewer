@@ -7,8 +7,10 @@ import org.eclipse.jface.text.ITextViewer;
 import org.eclipse.jface.text.IViewportListener;
 import org.eclipse.swt.widgets.Display;
 import org.eclipse.ui.texteditor.IDocumentProvider;
+import org.eclipse.ui.part.MultiPageEditorSite;
 import org.eclipse.ui.texteditor.ITextEditor;
 
+import com.kcube.md.editor.MarkdownMultiPageEditor;
 import com.kcube.md.util.EditorInputs;
 import com.kcube.md.util.SourceScroll;
 import com.kcube.md.util.TaskToggle;
@@ -67,6 +69,27 @@ public class LivePreview {
 	public LivePreview(MarkdownBrowser preview) {
 		_preview = preview;
 		_preview.setTaskToggleHandler((line, checked) -> TaskToggle.apply(_document, line, checked));
+		_preview.setEditHandler(this::editSource);
+	}
+
+	/**
+	 * 추적 중인 에디터를 앞으로 가져와 Source 의 줄을 고른다.
+	 *
+	 * @param line 원본 줄 번호 (0 부터)
+	 * @param word 더블클릭한 낱말 (없으면 빈 문자열)
+	 */
+	private void editSource(int line, String word) {
+		if (_tracked == null) {
+			return;
+		}
+		if (_tracked.getSite() instanceof MultiPageEditorSite site
+				&& site.getMultiPageEditor() instanceof MarkdownMultiPageEditor editor) {
+			editor.getSite().getPage().activate(editor);
+			editor.editSource(line, word);
+		} else {
+			_tracked.getSite().getPage().activate(_tracked);
+			SourceScroll.select(_tracked, line, word);
+		}
 	}
 
 	/**

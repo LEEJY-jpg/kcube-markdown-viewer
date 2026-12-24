@@ -121,6 +121,7 @@
 - Split 탭과 Source 탭은 같은 에디터라 위치가 그대로이고, Preview ↔ Split 전환은 Preview ↔ Source 와 같다.
 - *Markdown Preview* 뷰와 Split 탭 미리보기는 추적 중인 에디터의 Source 스크롤을 따라간다 (`IViewportListener`, 30ms 로 묶음). 다시 렌더링한 뒤에도 맞춘다. Preview 를 스크롤해도 Source 는 움직이지 않는다.
 - 스크롤 뒤에 로딩이 끝나는 이미지·mermaid 다이어그램 때문에 위치가 조금 밀릴 수 있다.
+- Preview 본문을 더블클릭하면 `kcEditSource(line, word)` 로 Source 의 그 줄을 연다. 여러 줄로 쓴 문단과 코드 블록은 블록 안의 줄바꿈을 세어 정확한 줄을 찾고, 낱말이 줄에 한 번만 있으면 낱말을 고른다. 링크·버튼·체크박스·`summary` 는 제외한다. Preview 탭은 Source 탭으로 바뀌고, Split 탭과 뷰는 추적 중인 에디터로 간다.
 
 ### 3.10 Source 문법 색
 - `MarkdownTextEditor` 가 기본 텍스트 에디터 설정(`TextSourceViewerConfiguration`: 맞춤법 검사, 하이퍼링크 등)에 문법 색만 더한 `MarkdownSourceViewerConfiguration` 을 쓴다 (`source/` 패키지).

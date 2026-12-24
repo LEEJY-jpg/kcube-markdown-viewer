@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeoutException;
+import java.util.function.BiConsumer;
 import java.util.function.BiPredicate;
 
 import org.eclipse.core.runtime.FileLocator;
@@ -132,6 +133,9 @@ public class MarkdownBrowser {
 	/** 체크박스 토글을 Source 문서에 반영하는 핸들러 (없으면 null) */
 	private BiPredicate<Integer, Boolean> _taskHandler;
 
+	/** 더블클릭한 줄을 Source 에서 여는 핸들러 (없으면 null) */
+	private BiConsumer<Integer, String> _editHandler;
+
 	/** Eclipse 텍스트 글꼴이 바뀌면 미리보기 글꼴도 다시 적용하는 리스너 */
 	private final IPropertyChangeListener _fontListener = event -> onPropertyChange(event.getProperty());
 
@@ -197,6 +201,7 @@ public class MarkdownBrowser {
 			}
 		});
 		createTaskFunction();
+		createEditFunction();
 		createZoomFunction();
 		createExportFunction();
 		_browser.setData(DATA_KEY, this);
@@ -573,6 +578,36 @@ public class MarkdownBrowser {
 	 */
 	public void setTaskToggleHandler(BiPredicate<Integer, Boolean> handler) {
 		_taskHandler = handler;
+	}
+
+	/**
+	 * 본문을 더블클릭했을 때 Source 의 그 줄을 여는 처리를 등록한다.
+	 *
+	 * @param handler 원본 줄 번호(0 부터)와 더블클릭한 낱말(없으면 빈 문자열)을 받는 처리
+	 */
+	public void setEditHandler(BiConsumer<Integer, String> handler) {
+		_editHandler = handler;
+	}
+
+	/**
+	 * JS 의 더블클릭 처리(onDoubleClick)가 호출하는 kcEditSource(line, word) 함수를 등록한다.
+	 */
+	private void createEditFunction() {
+		new BrowserFunction(_browser, "kcEditSource") {
+			@Override
+			public Object function(Object[] arguments) {
+				if (_editHandler != null && arguments.length > 1 && arguments[0] instanceof Number line
+						&& arguments[1] instanceof String word) {
+					// Edge 는 콜백 안에서 탭을 바꾸면 교착될 수 있어 콜백이 끝난 뒤에 연다
+					_browser.getDisplay().asyncExec(() -> {
+						if (!_browser.isDisposed()) {
+							_editHandler.accept(line.intValue(), word);
+						}
+					});
+				}
+				return null;
+			}
+		};
 	}
 
 	/**
