@@ -179,6 +179,9 @@
 - `LinkScanner` 는 보통 문서에서 markdown-it 과 같은 링크를 찾는다. 알려진 차이는 주소 안의 이중 괄호와 여러 줄에 걸친 인라인 코드다.
 - 프로젝트 전체 검사(`com.kcube.md.command.checkLinks`)는 `ProjectLinkCheck` 가 백그라운드 작업으로 한다. 저장된 파일을 읽어 `com.kcube.md.brokenLinkProblem` 마커를 만든다. 산출물(derived) 폴더, 점으로 시작하는 폴더, `node_modules` 는 뺀다.
   - 문제가 남아 있는 동안만 파일 변경을 지켜보다가 다시 확인하므로 고친 링크는 목록에서 사라진다. 사용자가 실행하기 전에는 아무것도 검사하지 않고, 마커는 이클립스를 다시 켜면 없어진다.
+- 이름 변경·이동: `com.kcube.md.refactor` 의 LTK 참여자가 열린 프로젝트의 Markdown 파일을 살펴 링크를 고친다. 리팩토링 화면의 미리보기에 나오고, 실행 취소하면 함께 돌아온다.
+  - `MovedLinks` 가 새 주소를 구한다. 이미 깨진 링크, 옮겨도 맞는 링크, `/` 나 `file:` 로 시작하는 주소, HTML 태그의 주소는 건드리지 않는다. 여러 파일을 함께 옮길 때 같은 문서를 두 번 고치지 않도록 참여자 하나가 모두 모은다(`ISharableParticipant`).
+  - 주소의 위치는 옮기기 전 내용으로 찾으므로 `createPreChange` 에서 먼저 고친다. 에디터에 열려 있으면 저장하지 않은 내용을 기준으로 하고 저장은 사용자에게 맡긴다.
 
 ### 3.16 편집 단축키 (Source)
 - 명령 `com.kcube.md.command.bold` (Ctrl/Cmd+B), `.italic` (Ctrl/Cmd+I), `.link` (Ctrl/Cmd+Alt+K). Markdown 메뉴에도 있다. Markdown Source 에 포커스가 있는 동안 Ctrl/Cmd+B 는 *Build All* 을 가린다. Ctrl/Cmd+K 는 Eclipse 의 *Find Next* 이고 다른 기본 단축키가 없으므로 쓰지 않는다.
@@ -249,10 +252,14 @@ kcube-markdown-viewer/
 │       │   ├── HeadingAnchors.java             # GitHub 방식 헤딩 이름
 │       │   ├── LinkChecker.java, BrokenLinkMarker.java # 없는 파일·헤딩 표시
 │       │   ├── ProjectLinkCheck.java, CheckLinksHandler.java # 프로젝트 전체 검사
+│       │   ├── MovedLinks.java                 # 파일을 옮길 때의 새 주소
 │       │   ├── TableOfContents.java            # 목차 만들기
 │       │   ├── LinkCompletion.java, LinkProposal.java  # 경로·헤딩 자동 완성
 │       │   ├── MarkdownLinkDetector.java       # Ctrl/Cmd+클릭
 │       │   └── AnchorRevealer.java             # 헤딩으로 이동할 수 있는 에디터가 구현
+│       ├── refactor/
+│       │   ├── LinkUpdate.java                 # 이름 변경·이동 참여자
+│       │   └── RenameLinksParticipant.java, MoveLinksParticipant.java
 │       ├── edit/
 │       │   ├── FormatTableHandler.java         # 표 정렬 명령
 │       │   ├── TableFormatter.java             # 표 찾기, 열 너비 맞추기

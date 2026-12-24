@@ -179,6 +179,9 @@
 - `LinkScanner` finds links with the same rules as markdown-it for ordinary documents. Known differences: doubly nested parentheses in an address and inline code spanning several lines.
 - The project-wide check (`com.kcube.md.command.checkLinks`) runs in `ProjectLinkCheck` as a background job. It reads the saved files and creates `com.kcube.md.brokenLinkProblem` markers. Derived folders, folders starting with a dot, and `node_modules` are skipped.
   - File changes are watched and checked again only while problems remain, so fixed links leave the list. Nothing is checked until the user runs the command, and the markers do not survive a restart.
+- Rename and move: LTK participants in `com.kcube.md.refactor` look through the Markdown files of all open projects and update the links. The edits appear in the refactoring preview and are undone together with it.
+  - `MovedLinks` works out the new addresses. Links that are already broken, links that stay correct, addresses starting with `/` or `file:`, and addresses in HTML tags are left alone. One participant collects every moved file (`ISharableParticipant`), so a document is not edited twice when several files move together.
+  - Offsets refer to the content before the move, so the edits run first, in `createPreChange`. For a document open in an editor they apply to the unsaved content, and saving is left to the user.
 
 ### 3.16 Editing shortcuts (Source)
 - Commands `com.kcube.md.command.bold` (Ctrl/Cmd+B), `.italic` (Ctrl/Cmd+I) and `.link` (Ctrl/Cmd+Alt+K), also in the Markdown menu. Ctrl/Cmd+B hides *Build All* while a Markdown Source has the focus. Ctrl/Cmd+K is left alone because it is Eclipse's *Find Next* and has no other default key.
@@ -249,10 +252,14 @@ kcube-markdown-viewer/
 │       │   ├── HeadingAnchors.java             # GitHub-style heading names
 │       │   ├── LinkChecker.java, BrokenLinkMarker.java # missing files and headings
 │       │   ├── ProjectLinkCheck.java, CheckLinksHandler.java # project-wide check
+│       │   ├── MovedLinks.java                 # new addresses for moved files
 │       │   ├── TableOfContents.java            # building the table of contents
 │       │   ├── LinkCompletion.java, LinkProposal.java  # path and heading completion
 │       │   ├── MarkdownLinkDetector.java       # Ctrl/Cmd+click
 │       │   └── AnchorRevealer.java             # implemented by editors that can go to a heading
+│       ├── refactor/
+│       │   ├── LinkUpdate.java                 # rename and move participants
+│       │   └── RenameLinksParticipant.java, MoveLinksParticipant.java
 │       ├── edit/
 │       │   ├── FormatTableHandler.java         # Format Table command
 │       │   ├── TableFormatter.java             # finds tables and aligns the columns

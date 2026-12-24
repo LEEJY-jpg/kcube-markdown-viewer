@@ -30,6 +30,7 @@ Eclipse에서 Markdown(`.md`, `.markdown`) 파일을 **Source / Preview** 탭으
 - **표 편집**: 표 안에서 Tab / Shift+Tab 을 누르면 다음/이전 칸으로 이동하고, 마지막 칸에서 Tab 을 누르면 행이 추가됩니다. 행과 열은 Markdown 메뉴에서 넣고 지웁니다.
 - **목차**: Markdown > *Insert/Update Table of Contents* 가 커서 아래에 있는 헤딩의 링크 목록을 넣습니다. 헤딩을 바꾼 뒤 다시 실행하면 새로 고칩니다.
 - **프로젝트 링크 검사**: Markdown > *Check Links in Project* 가 프로젝트의 모든 Markdown 파일에서 깨진 링크를 찾아 Problems 뷰에 보여 줍니다. 프로젝트·폴더·파일을 우클릭해 *Check Markdown Links* 로 그 범위만 검사할 수도 있습니다.
+- **링크 자동 수정**: Project Explorer 에서 파일이나 폴더의 이름을 바꾸거나 옮기면 그것을 가리키는 Markdown 링크와 옮긴 문서 안의 상대 경로를 함께 고칩니다. HTML 태그(`<img src>` 등)에 적은 주소는 고치지 않습니다.
 - **HTML 내보내기**: File > *Export to HTML...* (또는 툴바 버튼)로 이미지·다이어그램·수식까지 담은 HTML 파일 하나를 만듭니다. Eclipse 가 없는 사람에게 보내거나, 브라우저에서 열어 PDF 로 인쇄할 수 있습니다.
 - **완전 오프라인**: markdown-it, highlight.js, Mermaid, KaTeX, CSS를 모두 플러그인에 포함하며 CDN을 사용하지 않습니다.
 

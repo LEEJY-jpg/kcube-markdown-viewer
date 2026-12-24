@@ -160,11 +160,13 @@ public final class ProjectLinkCheck {
 	}
 
 	/**
-	 * @param scope 확인할 범위
+	 * 범위 안의 Markdown 파일을 찾는다. 산출물이나 숨김 폴더는 뺀다.
+	 *
+	 * @param scope 찾을 범위
 	 * @param files 찾은 Markdown 파일을 넣을 목록
 	 * @throws CoreException 목록을 읽을 수 없는 경우
 	 */
-	private static void collect(IResource scope, Set<IFile> files) throws CoreException {
+	public static void collect(IResource scope, Set<IFile> files) throws CoreException {
 		if (!scope.isAccessible()) {
 			return;
 		}

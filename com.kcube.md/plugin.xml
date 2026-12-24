@@ -109,6 +109,34 @@
       <persistent value="false"/>
    </extension>
 
+   <!-- 파일 이름을 바꾸거나 옮기면 링크도 고친다. org.eclipse.ltk.core.refactoring 이 없는 이클립스에서는 무시된다 -->
+   <extension point="org.eclipse.ltk.core.refactoring.renameParticipants">
+      <renameParticipant
+         class="com.kcube.md.refactor.RenameLinksParticipant"
+         id="com.kcube.md.renameLinks"
+         name="Update Markdown links">
+         <enablement>
+            <or>
+               <instanceof value="org.eclipse.core.resources.IFile"/>
+               <instanceof value="org.eclipse.core.resources.IFolder"/>
+            </or>
+         </enablement>
+      </renameParticipant>
+   </extension>
+   <extension point="org.eclipse.ltk.core.refactoring.moveParticipants">
+      <moveParticipant
+         class="com.kcube.md.refactor.MoveLinksParticipant"
+         id="com.kcube.md.moveLinks"
+         name="Update Markdown links">
+         <enablement>
+            <or>
+               <instanceof value="org.eclipse.core.resources.IFile"/>
+               <instanceof value="org.eclipse.core.resources.IFolder"/>
+            </or>
+         </enablement>
+      </moveParticipant>
+   </extension>
+
    <!-- Source 편집 단축키는 이 범위에서만 동작해 다른 에디터의 단축키와 겹치지 않는다 -->
    <extension point="org.eclipse.ui.contexts">
       <context

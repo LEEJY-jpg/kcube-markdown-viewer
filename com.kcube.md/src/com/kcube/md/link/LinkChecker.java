@@ -151,7 +151,7 @@ public final class LinkChecker {
 	 * @param text 파일에서 읽은 글
 	 * @return 맨 앞의 BOM 을 뺀 글. 에디터의 문서에도 BOM 은 들어가지 않는다
 	 */
-	static String stripBom(String text) {
+	public static String stripBom(String text) {
 		return text.startsWith("\uFEFF") ? text.substring(1) : text;
 	}
 }
