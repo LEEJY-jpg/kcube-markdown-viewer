@@ -85,4 +85,46 @@ class TocScrollUiTest {
 		sleep(300);
 		assertTrue(_ws.viewer().getTopIndex() == 0);
 	}
+
+	/** Source 를 쉬지 않고 스크롤하는 동안에도 미리보기가 따라간다 */
+	@Test
+	void previewFollowsWhileScrolling() throws Exception {
+		_ws.open(_ws.file("a.md", document()), Workspace.SPLIT);
+		Browser browser = _ws.browser();
+		Workspace.waitFor("render", () -> Boolean.TRUE.equals(browser.evaluate("return tocHeadings.length === 10;")));
+		sleep(300);
+		// 스크롤 사이를 동기화 간격(30ms)보다 짧게 두어, 멈춘 뒤에만 따라가는 방식이면 움직이지 않게 한다
+		for (int line = 1; line <= 100; line++) {
+			_ws.viewer().setTopIndex(line);
+			sleep(1);
+		}
+		assertTrue(((Number) browser.evaluate("return window.pageYOffset;")).doubleValue() > 0);
+	}
+
+	/** 보고 있는 헤딩은 접힌 details 안의 헤딩을 건너뛰고 찾는다 */
+	@Test
+	void currentHeadingSkipsHidden() throws Exception {
+		String hidden = "<details>\n<summary>접힘</summary>\n\n## 숨김1\n\n## 숨김2\n\n</details>\n\n";
+		_ws.open(_ws.file("a.md", hidden + document() + hidden + document()), Workspace.PREVIEW);
+		Browser browser = _ws.browser();
+		Workspace.waitFor("toc", () -> Boolean.TRUE.equals(browser.evaluate("return tocHeadings.length === 24;")));
+		// 모든 헤딩 위치에서, 처음부터 차례로 찾은 결과와 같아야 한다
+		assertEquals("", browser.evaluate("""
+				var wrong = [];
+				var tops = tocHeadings.map(function(h) { return h.getClientRects().length ? viewportTop()(h) + window.pageYOffset : 0; });
+				tops.forEach(function(top) {
+					window.scrollTo(0, top);
+					var expected = -1;
+					tocHeadings.forEach(function(h, i) {
+						if (h.getClientRects().length && viewportTop()(h) <= 40) {
+							expected = i;
+						}
+					});
+					if (lastHeadingAbove(40) !== expected) {
+						wrong.push(expected + ':' + lastHeadingAbove(40));
+					}
+				});
+				return wrong.join(' ');
+				"""));
+	}
 }

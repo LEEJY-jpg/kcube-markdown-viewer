@@ -26,7 +26,7 @@ public class LivePreview {
 	/** 문서 변경 후 갱신까지의 지연(ms) */
 	private static final int DEBOUNCE_MS = 300;
 
-	/** 스크롤 동기화 지연(ms). 연속 스크롤 이벤트를 한 번의 JS 호출로 묶는다. */
+	/** 스크롤 동기화 간격(ms). 그사이의 스크롤 이벤트를 한 번의 JS 호출로 묶는다. */
 	private static final int SCROLL_SYNC_MS = 30;
 
 	/** 렌더링 대상 브라우저 */
@@ -56,11 +56,17 @@ public class LivePreview {
 	/** 디바운스되어 실행되는 갱신 작업 */
 	private final Runnable _refreshTask = this::refreshNow;
 
+	/** 스크롤 동기화가 예약돼 있는지 여부 */
+	private boolean _scrollScheduled;
+
 	/** 스크롤 동기화 작업 */
-	private final Runnable _scrollTask = this::syncScroll;
+	private final Runnable _scrollTask = () -> {
+		_scrollScheduled = false;
+		syncScroll();
+	};
 
 	/** Source 스크롤을 감지해 미리보기 스크롤을 예약하는 리스너 */
-	private final IViewportListener _viewportListener = verticalOffset -> schedule(_scrollTask, SCROLL_SYNC_MS);
+	private final IViewportListener _viewportListener = verticalOffset -> scheduleScroll();
 
 	/** 문서 변경을 감지해 갱신을 예약하는 리스너 */
 	private final IDocumentListener _documentListener = new IDocumentListener() {
@@ -71,7 +77,7 @@ public class LivePreview {
 
 		@Override
 		public void documentChanged(DocumentEvent event) {
-			schedule(_refreshTask, DEBOUNCE_MS);
+			scheduleRefresh();
 		}
 	};
 
@@ -195,6 +201,7 @@ public class LivePreview {
 			display.timerExec(-1, _refreshTask);
 			display.timerExec(-1, _scrollTask);
 		}
+		_scrollScheduled = false;
 		_followedTop = Double.NaN;
 		_viewer = null;
 		_document = null;
@@ -202,18 +209,27 @@ public class LivePreview {
 	}
 
 	/**
-	 * 작업을 지연 실행으로 예약한다. 같은 작업이 이미 예약돼 있으면 다시 센다.
-	 *
-	 * @param task    작업
-	 * @param delayMs 지연(ms)
+	 * 렌더링을 지연 실행으로 예약한다. 이미 예약돼 있으면 다시 센다 (debounce).
 	 */
-	private void schedule(Runnable task, int delayMs) {
+	private void scheduleRefresh() {
 		if (_preview.getControl().isDisposed()) {
 			return;
 		}
 		Display display = _preview.getControl().getDisplay();
-		display.timerExec(-1, task);
-		display.timerExec(delayMs, task);
+		display.timerExec(-1, _refreshTask);
+		display.timerExec(DEBOUNCE_MS, _refreshTask);
+	}
+
+	/**
+	 * 스크롤 동기화를 예약한다. 이미 예약돼 있으면 그대로 두어, 스크롤이 이어지는 동안에도 일정한 간격으로 따라가게 한다
+	 * (throttle). 예약 뒤의 스크롤은 실행할 때 읽는 위치에 반영된다.
+	 */
+	private void scheduleScroll() {
+		if (_scrollScheduled || _preview.getControl().isDisposed()) {
+			return;
+		}
+		_scrollScheduled = true;
+		_preview.getControl().getDisplay().timerExec(SCROLL_SYNC_MS, _scrollTask);
 	}
 
 	/**

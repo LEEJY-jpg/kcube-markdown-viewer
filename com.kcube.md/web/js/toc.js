@@ -77,6 +77,35 @@ function setToc(open) {
 }
 
 /**
+ * 화면에서 주어진 높이보다 위에 있는 마지막 헤딩을 찾는다. 헤딩은 문서 순서로 아래에 놓이므로 이진 탐색해, 헤딩이 많아도
+ * 몇 개의 위치만 잰다. 접힌 details 안처럼 숨겨진 헤딩은 건너뛴다.
+ * @param {number} limit 창 맨 위에서의 높이(px)
+ * @returns {number} tocHeadings 의 인덱스 (없으면 -1)
+ */
+function lastHeadingAbove(limit) {
+	var toTop = viewportTop();
+	var found = -1;
+	var low = 0;
+	var high = tocHeadings.length - 1;
+	while (low <= high) {
+		var middle = (low + high) >> 1;
+		var probe = middle;
+		while (probe >= low && !tocHeadings[probe].getClientRects().length) {
+			probe--;
+		}
+		if (probe < low) {
+			low = middle + 1; // low ~ middle 이 모두 숨겨져 있다
+		} else if (toTop(tocHeadings[probe]) <= limit) {
+			found = probe;
+			low = middle + 1;
+		} else {
+			high = probe - 1;
+		}
+	}
+	return found;
+}
+
+/**
  * 보고 있는 헤딩(화면 위쪽을 지난 마지막 헤딩)을 표시한다.
  * @param {Element=} current 방금 고른 헤딩. 문서 끝이라 맨 위까지 올라가지 않아도 이것을 표시한다
  */
@@ -86,12 +115,7 @@ function markToc(current) {
 	}
 	var index = current ? tocHeadings.indexOf(current) : -1;
 	if (index < 0) {
-		var toTop = viewportTop();
-		for (var i = 0; i < tocHeadings.length; i++) {
-			if (tocHeadings[i].getClientRects().length && toTop(tocHeadings[i]) <= 40) {
-				index = i;
-			}
-		}
+		index = lastHeadingAbove(40);
 	}
 	Array.prototype.forEach.call(tocPanel.children, function(item, i) {
 		item.classList.toggle('kc-toc-current', i === index);
