@@ -177,6 +177,8 @@
 - 웹 주소와 `/...` 로 시작하는 경로는 판단하지 않는다. 기준 폴더가 사이트마다 다르기 때문이다.
 - Source 편집: `MarkdownLinkDetector`(Ctrl/Cmd+클릭)와 `LinkCompletion`(Ctrl+Space, 또는 링크 안에서 `(`, `/`, `#` 입력). 완성한 경로는 필요하면 퍼센트 인코딩하고, 숨김 파일은 보이지 않으며, 이미지 링크에는 폴더와 이미지만 나온다.
 - `LinkScanner` 는 보통 문서에서 markdown-it 과 같은 링크를 찾는다. 알려진 차이는 주소 안의 이중 괄호와 여러 줄에 걸친 인라인 코드다.
+- 프로젝트 전체 검사(`com.kcube.md.command.checkLinks`)는 `ProjectLinkCheck` 가 백그라운드 작업으로 한다. 저장된 파일을 읽어 `com.kcube.md.brokenLinkProblem` 마커를 만든다. 산출물(derived) 폴더, 점으로 시작하는 폴더, `node_modules` 는 뺀다.
+  - 문제가 남아 있는 동안만 파일 변경을 지켜보다가 다시 확인하므로 고친 링크는 목록에서 사라진다. 사용자가 실행하기 전에는 아무것도 검사하지 않고, 마커는 이클립스를 다시 켜면 없어진다.
 
 ### 3.16 편집 단축키 (Source)
 - 명령 `com.kcube.md.command.bold` (Ctrl/Cmd+B), `.italic` (Ctrl/Cmd+I), `.link` (Ctrl/Cmd+Alt+K). Markdown 메뉴에도 있다. Markdown Source 에 포커스가 있는 동안 Ctrl/Cmd+B 는 *Build All* 을 가린다. Ctrl/Cmd+K 는 Eclipse 의 *Find Next* 이고 다른 기본 단축키가 없으므로 쓰지 않는다.
@@ -246,6 +248,7 @@ kcube-markdown-viewer/
 │       │   ├── LinkScanner.java, MarkdownLink.java # Source 에서 링크 찾기
 │       │   ├── HeadingAnchors.java             # GitHub 방식 헤딩 이름
 │       │   ├── LinkChecker.java, BrokenLinkMarker.java # 없는 파일·헤딩 표시
+│       │   ├── ProjectLinkCheck.java, CheckLinksHandler.java # 프로젝트 전체 검사
 │       │   ├── TableOfContents.java            # 목차 만들기
 │       │   ├── LinkCompletion.java, LinkProposal.java  # 경로·헤딩 자동 완성
 │       │   ├── MarkdownLinkDetector.java       # Ctrl/Cmd+클릭

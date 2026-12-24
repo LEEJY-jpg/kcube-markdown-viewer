@@ -20,6 +20,7 @@ import org.eclipse.jface.text.source.ISourceViewer;
 import org.eclipse.swt.widgets.Display;
 import org.eclipse.ui.texteditor.ITextEditor;
 
+import com.kcube.md.link.LinkChecker.Broken;
 import com.kcube.md.util.EditorInputs;
 
 /**
@@ -59,15 +60,6 @@ public final class BrokenLinkMarker {
 			schedule(DELAY_MS);
 		}
 	};
-
-	/**
-	 * 깨진 링크 하나.
-	 *
-	 * @param link   링크
-	 * @param reason 깨진 이유
-	 */
-	private record Broken(MarkdownLink link, String reason) {
-	}
 
 	/**
 	 * 뷰어에 연결하고 첫 확인을 예약한다. 연결은 뷰어와 함께 해제된다.
@@ -136,7 +128,7 @@ public final class BrokenLinkMarker {
 		Path folder = EditorInputs.folder(_editor.getEditorInput());
 		Display display = _viewer.getTextWidget().getDisplay();
 		Job job = Job.createSystem("Check Markdown links", monitor -> {
-			List<Broken> broken = find(text, folder);
+			List<Broken> broken = LinkChecker.broken(text, folder);
 			if (!display.isDisposed()) {
 				display.asyncExec(() -> {
 					if (request == _request) {
@@ -146,27 +138,6 @@ public final class BrokenLinkMarker {
 			}
 		});
 		job.schedule();
-	}
-
-	/**
-	 * @param text   Markdown 원문
-	 * @param folder 문서의 폴더 (모르면 null)
-	 * @return 깨진 링크 목록
-	 */
-	private static List<Broken> find(String text, Path folder) {
-		List<Broken> broken = new ArrayList<>();
-		HeadingAnchors own = null;
-		for (MarkdownLink link : LinkScanner.scan(text)) {
-			LinkTarget target = LinkTarget.of(folder, link.target());
-			if (own == null && target.kind() == LinkTarget.Kind.ANCHOR) {
-				own = new HeadingAnchors(text);
-			}
-			String reason = LinkChecker.problem(target, own);
-			if (reason != null) {
-				broken.add(new Broken(link, reason));
-			}
-		}
-		return broken;
 	}
 
 	/**

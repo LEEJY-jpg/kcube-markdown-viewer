@@ -5,6 +5,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.BasicFileAttributes;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -42,7 +44,39 @@ public final class LinkChecker {
 	private record Cached(long modified, long size, HeadingAnchors anchors) {
 	}
 
+	/**
+	 * 깨진 링크 하나.
+	 *
+	 * @param link   링크
+	 * @param reason 깨진 이유
+	 */
+	record Broken(MarkdownLink link, String reason) {
+	}
+
 	private LinkChecker() {
+	}
+
+	/**
+	 * 문서에서 깨진 링크를 찾는다.
+	 *
+	 * @param text   Markdown 원문
+	 * @param folder 문서의 폴더 (모르면 null)
+	 * @return 문서 순서의 깨진 링크 목록
+	 */
+	static List<Broken> broken(String text, Path folder) {
+		List<Broken> broken = new ArrayList<>();
+		HeadingAnchors own = null;
+		for (MarkdownLink link : LinkScanner.scan(text)) {
+			LinkTarget target = LinkTarget.of(folder, link.target());
+			if (own == null && target.kind() == LinkTarget.Kind.ANCHOR) {
+				own = new HeadingAnchors(text);
+			}
+			String reason = problem(target, own);
+			if (reason != null) {
+				broken.add(new Broken(link, reason));
+			}
+		}
+		return broken;
 	}
 
 	/**
@@ -97,7 +131,7 @@ public final class LinkChecker {
 			Cached cached = CACHE.get(path);
 			if (cached == null || cached.modified() != modified || cached.size() != attributes.size()) {
 				// 잘못된 바이트가 있어도 읽히도록 직접 디코딩한다
-				String text = new String(Files.readAllBytes(path), StandardCharsets.UTF_8);
+				String text = stripBom(new String(Files.readAllBytes(path), StandardCharsets.UTF_8));
 				cached = new Cached(modified, attributes.size(), new HeadingAnchors(text));
 				if (CACHE.size() >= CACHE_LIMIT) {
 					CACHE.clear();
@@ -111,5 +145,13 @@ public final class LinkChecker {
 			}
 			return null;
 		}
+	}
+
+	/**
+	 * @param text 파일에서 읽은 글
+	 * @return 맨 앞의 BOM 을 뺀 글. 에디터의 문서에도 BOM 은 들어가지 않는다
+	 */
+	static String stripBom(String text) {
+		return text.startsWith("\uFEFF") ? text.substring(1) : text;
 	}
 }

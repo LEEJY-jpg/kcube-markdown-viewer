@@ -177,6 +177,8 @@
 - Not judged: web addresses and `/...` paths, because the root folder differs by site.
 - Source editing: `MarkdownLinkDetector` (Ctrl/Cmd+click) and `LinkCompletion` (Ctrl+Space, or typing `(`, `/`, `#` inside a link). Completed paths are percent-encoded when needed; hidden files are not listed, and image links list only folders and images.
 - `LinkScanner` finds links with the same rules as markdown-it for ordinary documents. Known differences: doubly nested parentheses in an address and inline code spanning several lines.
+- The project-wide check (`com.kcube.md.command.checkLinks`) runs in `ProjectLinkCheck` as a background job. It reads the saved files and creates `com.kcube.md.brokenLinkProblem` markers. Derived folders, folders starting with a dot, and `node_modules` are skipped.
+  - File changes are watched and checked again only while problems remain, so fixed links leave the list. Nothing is checked until the user runs the command, and the markers do not survive a restart.
 
 ### 3.16 Editing shortcuts (Source)
 - Commands `com.kcube.md.command.bold` (Ctrl/Cmd+B), `.italic` (Ctrl/Cmd+I) and `.link` (Ctrl/Cmd+Alt+K), also in the Markdown menu. Ctrl/Cmd+B hides *Build All* while a Markdown Source has the focus. Ctrl/Cmd+K is left alone because it is Eclipse's *Find Next* and has no other default key.
@@ -246,6 +248,7 @@ kcube-markdown-viewer/
 │       │   ├── LinkScanner.java, MarkdownLink.java # finds links in the Source
 │       │   ├── HeadingAnchors.java             # GitHub-style heading names
 │       │   ├── LinkChecker.java, BrokenLinkMarker.java # missing files and headings
+│       │   ├── ProjectLinkCheck.java, CheckLinksHandler.java # project-wide check
 │       │   ├── TableOfContents.java            # building the table of contents
 │       │   ├── LinkCompletion.java, LinkProposal.java  # path and heading completion
 │       │   ├── MarkdownLinkDetector.java       # Ctrl/Cmd+click

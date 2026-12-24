@@ -41,7 +41,7 @@ public final class EditorInputs {
 	 * @param fileName 파일 이름
 	 * @return Markdown 파일 이름이면 true
 	 */
-	private static boolean isMarkdown(String fileName) {
+	public static boolean isMarkdown(String fileName) {
 		String name = fileName.toLowerCase(Locale.ROOT);
 		return name.endsWith(".md") || name.endsWith(".markdown");
 	}

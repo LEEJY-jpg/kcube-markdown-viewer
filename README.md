@@ -29,6 +29,7 @@ An Eclipse plug-in that lets you edit Markdown (`.md`, `.markdown`) files and pr
 - **Table formatting**: Press Ctrl/Cmd+Shift+F in the Source (or Markdown > *Format Table*) to align the columns of the table at the cursor, counting Korean and other wide characters as two columns. Select several tables to align them all. Nothing is reformatted automatically on save.
 - **Table editing**: Tab / Shift+Tab moves to the next or previous cell, and Tab in the last cell adds a row. Insert and delete rows and columns from the Markdown menu.
 - **Table of contents**: Markdown > *Insert/Update Table of Contents* inserts a linked list of the headings below the cursor. Run it again after changing headings to refresh it.
+- **Project link check**: Markdown > *Check Links in Project* finds broken links in every Markdown file of the project and lists them in the Problems view. Right-click a project, folder, or file and choose *Check Markdown Links* to check only that.
 - **Export to HTML**: File > *Export to HTML...* (or the toolbar button) writes a single HTML file with the images, diagrams, and math included. Send it to people without Eclipse, or open it in a browser and print it to PDF.
 - **Fully offline**: markdown-it, highlight.js, Mermaid, KaTeX, and CSS are bundled in the plug-in. No CDN is used.
 
