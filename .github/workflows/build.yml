@@ -24,9 +24,17 @@ jobs:
           java-version: '17'
 
       # Tycho 4.0.x 는 Maven 3.10 과 호환되지 않으므로(runner 기본값) 3.9.x 로 고정한다.
-      - uses: stCarolas/setup-maven@v5
+      # 받은 Maven 은 캐시에 두어 Maven Central 이 요청을 거절해도 빌드가 멈추지 않게 한다.
+      - uses: actions/cache@v4
         with:
-          maven-version: 3.9.11
+          path: ~/maven-3.9.11
+          key: maven-3.9.11
+
+      - name: Set up Maven
+        run: >-
+          bash .github/scripts/setup-maven.sh 3.9.11
+          bcfe4fe305c962ace56ac7b5fc7a08b87d5abd8b7e89027ab251069faebee516b0ded8961445d6d91ec1985dfe30f8153268843c89aa392733d1a3ec956c9978
+          "$HOME/maven-3.9.11"
 
       - name: Build (Tycho)
         run: |
