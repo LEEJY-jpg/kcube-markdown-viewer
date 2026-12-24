@@ -2,6 +2,7 @@ package com.kcube.md.ui;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import org.eclipse.swt.browser.Browser;
 import org.junit.jupiter.api.AfterEach;
@@ -72,6 +73,9 @@ class TocScrollUiTest {
 		sleep(300);
 		assertEquals(0, _ws.viewer().getTopIndex());
 		browser.setFocus();
+		// 미리보기의 스크롤은 포커스나 마우스가 미리보기에 있어야 사용자의 것으로 본다. 테스트 창이 활성 창이 되지 못하면
+		// 포커스를 줄 수 없으므로 건너뛴다
+		assumeTrue(browser.isFocusControl(), "The preview cannot get focus because the test window is not active");
 		browser.execute("window.scrollTo(0, content.querySelectorAll('h2')[5].getBoundingClientRect().top + window.pageYOffset + 7);");
 		Workspace.waitFor("source", () -> _ws.viewer().getTopIndex() > 100);
 		int top = _ws.viewer().getTopIndex();
