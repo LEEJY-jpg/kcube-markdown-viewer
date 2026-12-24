@@ -24,7 +24,7 @@ function load() {
 	vm.createContext(context);
 	const page = fs.readFileSync(path.join(JS, '../viewer.html'), 'utf8');
 	const files = [...page.matchAll(/<script src="js\/([^"]+)"/g)].map(m => m[1])
-		.filter(name => !/^(search|zoom|export)\.js$/.test(name));
+		.filter(name => !/^(search|zoom|export|toc)\.js$/.test(name));
 	files.forEach(name => vm.runInContext(fs.readFileSync(path.join(JS, name), 'utf8'), context, { filename: name }));
 	return context;
 }
