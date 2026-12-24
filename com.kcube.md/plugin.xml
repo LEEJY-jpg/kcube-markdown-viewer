@@ -76,6 +76,11 @@
          description="Turn the selected text or the word at the cursor into a link"
          id="com.kcube.md.command.link"
          name="Insert Link"/>
+      <command
+         categoryId="com.kcube.md.commands"
+         description="Insert a linked list of the headings below the cursor, or update the one already in the document"
+         id="com.kcube.md.command.toc"
+         name="Insert/Update Table of Contents"/>
    </extension>
 
    <!-- Source 의 깨진 링크 표시. 모양은 Eclipse 의 경고와 같다 -->
@@ -160,6 +165,7 @@
             <command commandId="com.kcube.md.command.bold"/>
             <command commandId="com.kcube.md.command.italic"/>
             <command commandId="com.kcube.md.command.link"/>
+            <command commandId="com.kcube.md.command.toc"/>
             <separator
                name="table"
                visible="true"/>
@@ -268,6 +274,13 @@
       <handler
          class="com.kcube.md.edit.LinkHandler"
          commandId="com.kcube.md.command.link">
+         <activeWhen>
+            <reference definitionId="com.kcube.md.sourceActive"/>
+         </activeWhen>
+      </handler>
+      <handler
+         class="com.kcube.md.edit.TocHandler"
+         commandId="com.kcube.md.command.toc">
          <activeWhen>
             <reference definitionId="com.kcube.md.sourceActive"/>
          </activeWhen>

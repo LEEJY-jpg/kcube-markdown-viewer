@@ -74,11 +74,14 @@ public final class HeadingAnchors {
 	/**
 	 * 링크로 가리킬 수 있는 헤딩.
 	 *
-	 * @param name 이름 ({@code #} 제외)
-	 * @param text 표시할 헤딩 글
-	 * @param line 원본 줄 번호 (0 부터)
+	 * @param name   이름 ({@code #} 제외)
+	 * @param text   표시할 헤딩 글
+	 * @param source 헤딩 원문 (인라인 문법 포함)
+	 * @param level  헤딩 수준 (1~6)
+	 * @param line   원본 줄 번호 (0 부터)
+	 * @param nested 인용이나 목록 안에 있으면 true
 	 */
-	public record Anchor(String name, String text, int line) {
+	public record Anchor(String name, String text, String source, int level, int line, boolean nested) {
 	}
 
 	/**
@@ -91,7 +94,7 @@ public final class HeadingAnchors {
 			String slug = slugify(text);
 			int count = seen.merge(slug, 1, Integer::sum) - 1;
 			String name = count == 0 ? slug : slug + "-" + count;
-			_anchors.add(new Anchor(name, text, heading.line()));
+			_anchors.add(new Anchor(name, text, heading.text(), heading.level(), heading.line(), heading.nested()));
 			_lines.putIfAbsent(name, heading.line());
 			_loose.add(loosen(name));
 			_unsure |= UNSURE.matcher(heading.text()).find();

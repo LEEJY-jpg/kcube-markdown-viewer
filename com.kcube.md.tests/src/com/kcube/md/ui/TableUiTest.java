@@ -10,7 +10,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /**
- * Source 의 표에서 칸 이동과 행·열 편집.
+ * Source 의 표에서 칸 이동과 행·열 편집, 목차 넣기.
  */
 class TableUiTest {
 
@@ -122,5 +122,14 @@ class TableUiTest {
 		tab(text.replace("1", "1‸").replace("\r\n끝", "\r\n\r\n끝"));
 		((ITextOperationTarget) _ws.viewer()).doOperation(ITextOperationTarget.UNDO);
 		assertEquals(text.replace("\r\n끝", "\r\n\r\n끝"), _ws.document().get());
+	}
+
+	/** 목차 명령은 문서 맨 앞에도 넣고, 실행 취소 한 번으로 되돌아간다 */
+	@Test
+	void tableOfContents() throws Exception {
+		assertEquals("<!-- toc -->\r\n\r\n- [가](#가)\r\n\r\n<!-- tocstop -->\r\n\r\n## 가\r\n",
+				run("toc", "‸\r\n## 가\r\n").replace("‸", ""));
+		((ITextOperationTarget) _ws.viewer()).doOperation(ITextOperationTarget.UNDO);
+		assertEquals("\r\n## 가\r\n", _ws.document().get());
 	}
 }

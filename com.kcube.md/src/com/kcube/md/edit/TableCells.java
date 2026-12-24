@@ -7,7 +7,6 @@ import org.eclipse.jface.text.BadLocationException;
 import org.eclipse.jface.text.IDocument;
 import org.eclipse.jface.text.IRegion;
 import org.eclipse.jface.text.ITextSelection;
-import org.eclipse.jface.text.TextUtilities;
 import org.eclipse.ui.texteditor.ITextEditor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -266,52 +265,11 @@ public final class TableCells {
 			throws BadLocationException {
 		int first = cell.table().first();
 		List<String> old = cell.lines().subList(first, cell.table().last() + 1);
-		if (!old.equals(rows) && !SourceEdits.apply(editor, target -> replace(target, first, old, rows))) {
+		if (!old.equals(rows) && !SourceEdits.apply(editor, target -> SourceEdits.replaceLines(target, first, old, rows))) {
 			return;
 		}
 		String text = rows.get(row);
 		int[] content = TableFormatter.content(text, TableFormatter.cellRanges(text, text.indexOf('|')).get(column));
 		editor.selectAndReveal(document.getLineOffset(first + row) + content[0], content[1] - content[0]);
-	}
-
-	/**
-	 * @param document 문서
-	 * @param first    표의 첫 줄 번호
-	 * @param old      지금 줄 목록
-	 * @param rows     새 줄 목록
-	 * @throws BadLocationException 위치가 문서를 벗어난 경우
-	 */
-	private static void replace(IDocument document, int first, List<String> old, List<String> rows)
-			throws BadLocationException {
-		int same = Math.min(old.size(), rows.size());
-		int head = 0;
-		while (head < same && old.get(head).equals(rows.get(head))) {
-			head++;
-		}
-		int tail = 0;
-		while (tail < same - head && old.get(old.size() - 1 - tail).equals(rows.get(rows.size() - 1 - tail))) {
-			tail++;
-		}
-		String newLine = TextUtilities.getDefaultLineDelimiter(document);
-		// 줄을 통째로 넣거나 뺄 때는 윗줄 끝부터 바꾼다
-		boolean whole = head > 0 && (head + tail == old.size() || head + tail == rows.size());
-		int start = whole ? end(document, first + head - 1) : document.getLineOffset(first + head);
-		int end = end(document, first + old.size() - tail - 1);
-		StringBuilder text = new StringBuilder();
-		for (int i = head; i < rows.size() - tail; i++) {
-			text.append(whole || i > head ? newLine : "").append(rows.get(i));
-		}
-		document.replace(start, end - start, text.toString());
-	}
-
-	/**
-	 * @param document 문서
-	 * @param line     줄 번호
-	 * @return 줄바꿈을 뺀 줄 끝의 위치
-	 * @throws BadLocationException 위치가 문서를 벗어난 경우
-	 */
-	private static int end(IDocument document, int line) throws BadLocationException {
-		IRegion region = document.getLineInformation(line);
-		return region.getOffset() + region.getLength();
 	}
 }

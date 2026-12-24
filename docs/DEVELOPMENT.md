@@ -194,6 +194,11 @@
 - Tab-separated text with at least two rows and two columns, and the same number of cells in every row, becomes a table (`PastedTable`). The first row is the header. If the first cell of every row is empty, it is treated as tab-indented text. Line breaks inside a cell become `<br>` and `|` becomes `\|`. Blank lines separate it from the text around it, and inside a list or quote it stays inside. Nothing is converted inside an existing table.
 - A drop is handled only when every file is an image; other files open in an editor as Eclipse does. It wraps the Eclipse drop handling, so it does not work when text drag and drop is turned off in the preferences.
 
+### 3.18 Table of contents (Source)
+- Command `com.kcube.md.command.toc` writes a linked list of headings between `<!-- toc -->` and `<!-- tocstop -->` (the same markers as markdown-toc, so lists made by other tools are refreshed too). It never runs on save.
+- `TableOfContents` includes only the headings below it, and leaves out the document title (a single leading H1) and headings inside quotes and lists. Link names come from `HeadingAnchors`, the same as the broken link check. It goes on the next blank line, so the paragraph or code block at the cursor is not split.
+- Without an end marker, the list of `#` links that follows is treated as the table of contents.
+
 ## 4. Architecture
 
 ### 4.1 Layout
@@ -241,6 +246,7 @@ kcube-markdown-viewer/
 │       │   ├── LinkScanner.java, MarkdownLink.java # finds links in the Source
 │       │   ├── HeadingAnchors.java             # GitHub-style heading names
 │       │   ├── LinkChecker.java, BrokenLinkMarker.java # missing files and headings
+│       │   ├── TableOfContents.java            # building the table of contents
 │       │   ├── LinkCompletion.java, LinkProposal.java  # path and heading completion
 │       │   ├── MarkdownLinkDetector.java       # Ctrl/Cmd+click
 │       │   └── AnchorRevealer.java             # implemented by editors that can go to a heading
@@ -249,7 +255,7 @@ kcube-markdown-viewer/
 │       │   ├── TableFormatter.java             # finds tables and aligns the columns
 │       │   ├── TableCells.java, TableHandler.java # moving between cells, inserting and deleting rows and columns
 │       │   ├── TextWidth.java                  # character width (Korean = 2)
-│       │   ├── EmphasisHandler.java, LinkHandler.java  # Bold, Italic, Insert Link commands
+│       │   ├── EmphasisHandler.java, LinkHandler.java, TocHandler.java  # Bold, Italic, Insert Link, table of contents commands
 │       │   ├── InlineEdits.java, InlineText.java   # emphasis and link rules within a line
 │       │   ├── ListContinuation.java           # Enter in lists and quotes
 │       │   ├── SourceLines.java                # editable text of a line (no markers or code)

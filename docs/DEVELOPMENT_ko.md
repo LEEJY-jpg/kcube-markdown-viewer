@@ -194,6 +194,11 @@
 - 탭으로 나눈 글이 두 줄·두 칸 이상이고 줄마다 칸 수가 같으면 표로 바꾼다 (`PastedTable`). 첫 줄이 머리글이다. 첫 칸이 모두 비었으면 탭으로 들여쓴 글로 본다. 칸 안의 줄바꿈은 `<br>`, `|` 는 `\|` 로 쓴다. 앞뒤 글과 빈 줄로 나누고, 목록·인용 안에서는 그 안에 넣는다. 이미 있는 표 안에서는 바꾸지 않는다.
 - 끌어다 놓기는 모두 이미지 파일일 때만 받고, 다른 파일은 이클립스가 하던 대로 에디터에서 연다. 이클립스의 놓기 처리를 감싸는 방식이라, 텍스트 끌어다 놓기 설정이 꺼져 있으면 동작하지 않는다.
 
+### 3.18 목차 (Source)
+- 명령 `com.kcube.md.command.toc` 이 `<!-- toc -->` 와 `<!-- tocstop -->` 사이에 헤딩 링크 목록을 넣는다 (markdown-toc 과 같은 표시라 다른 도구로 만든 목차도 새로 고친다). 저장할 때 자동으로 바꾸지는 않는다.
+- `TableOfContents` 는 목차 아래의 헤딩만 넣고, 문서 제목(하나뿐인 첫 H1)과 인용·목록 안의 헤딩은 뺀다. 링크 이름은 `HeadingAnchors` 를 써서 깨진 링크 확인과 같다. 커서가 있는 문단이나 코드 블록을 가르지 않도록 그 뒤의 빈 줄에 넣는다.
+- 끝 표시가 없으면 이어지는 `#` 링크 목록까지를 목차로 보고 바꾼다.
+
 ## 4. 아키텍처
 
 ### 4.1 구성
@@ -241,6 +246,7 @@ kcube-markdown-viewer/
 │       │   ├── LinkScanner.java, MarkdownLink.java # Source 에서 링크 찾기
 │       │   ├── HeadingAnchors.java             # GitHub 방식 헤딩 이름
 │       │   ├── LinkChecker.java, BrokenLinkMarker.java # 없는 파일·헤딩 표시
+│       │   ├── TableOfContents.java            # 목차 만들기
 │       │   ├── LinkCompletion.java, LinkProposal.java  # 경로·헤딩 자동 완성
 │       │   ├── MarkdownLinkDetector.java       # Ctrl/Cmd+클릭
 │       │   └── AnchorRevealer.java             # 헤딩으로 이동할 수 있는 에디터가 구현
@@ -249,7 +255,7 @@ kcube-markdown-viewer/
 │       │   ├── TableFormatter.java             # 표 찾기, 열 너비 맞추기
 │       │   ├── TableCells.java, TableHandler.java # 표에서 칸 이동, 행·열 넣고 빼기
 │       │   ├── TextWidth.java                  # 글자 폭 (한글 2칸)
-│       │   ├── EmphasisHandler.java, LinkHandler.java  # 굵게·기울임·링크 명령
+│       │   ├── EmphasisHandler.java, LinkHandler.java, TocHandler.java  # 굵게·기울임·링크·목차 명령
 │       │   ├── InlineEdits.java, InlineText.java   # 한 줄 안의 강조·링크 규칙
 │       │   ├── ListContinuation.java           # 목록·인용에서 Enter
 │       │   ├── SourceLines.java                # 줄에서 편집할 본문 (표시·코드 제외)

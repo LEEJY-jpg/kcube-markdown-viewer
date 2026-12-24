@@ -50,6 +50,7 @@ KCube Markdown Viewer lets you edit Markdown (`.md`, `.markdown`) files in Eclip
 - Paste or drop images into the Source: they are saved next to the document and linked; paste a URL over selected text to make a link
 - Paste cells from Excel or Google Sheets as a Markdown table
 - Move between table cells with Tab, and insert or delete rows and columns
+- Insert a table of contents and update it later
 - Editing shortcuts in the Source: bold (Ctrl/Cmd+B), italic (Ctrl/Cmd+I), link (Ctrl/Cmd+Alt+K), and Enter to continue lists
 - Align table columns with a shortcut (Ctrl/Cmd+Shift+F), including tables with Korean or other wide characters
 - Export to a single HTML file with images, diagrams, and math included, ready to share or print to PDF
