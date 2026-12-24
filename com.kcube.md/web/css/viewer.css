@@ -430,3 +430,75 @@ html.kc-dark #kc-box {
 	flex: none;
 	margin: auto;
 }
+
+/* 목차 사이드바 (toc.js) */
+#kc-toc-button {
+	display: none;
+	position: fixed;
+	top: 6px;
+	right: 8px;
+	z-index: 800;
+	padding: 0 7px;
+	font-size: 14px;
+	line-height: 24px;
+	color: #333;
+	background: rgba(255, 255, 255, 0.9);
+	border: 1px solid #ccc;
+	border-radius: 4px;
+	cursor: pointer;
+}
+#kc-toc {
+	display: none;
+	position: fixed;
+	top: 0;
+	right: 0;
+	bottom: 0;
+	z-index: 700;
+	box-sizing: border-box;
+	width: 220px;
+	max-width: 40vw;
+	padding: 36px 0 8px;
+	overflow-y: auto;
+	font-size: 12px;
+	background: #f7f7f7;
+	border-left: 1px solid #ddd;
+}
+html.kc-toc-open #kc-toc {
+	display: block;
+}
+html.kc-toc-open body {
+	padding-right: min(220px, 40vw);
+}
+#kc-toc a {
+	display: block;
+	overflow: hidden;
+	padding: 3px 8px;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+	color: #333;
+	text-decoration: none;
+	border-left: 3px solid transparent;
+	cursor: pointer;
+}
+#kc-toc a:hover {
+	background: #ececec;
+}
+#kc-toc a.kc-toc-current {
+	font-weight: bold;
+	border-left-color: #0969da;
+}
+#kc-toc .kc-toc-h2 { padding-left: 18px; }
+#kc-toc .kc-toc-h3 { padding-left: 28px; }
+#kc-toc .kc-toc-h4 { padding-left: 38px; }
+#kc-toc .kc-toc-h5 { padding-left: 48px; }
+#kc-toc .kc-toc-h6 { padding-left: 58px; }
+html.kc-dark #kc-toc {
+	background: #2b2d30;
+	border-left-color: #43454a;
+}
+html.kc-dark #kc-toc a {
+	color: #dfe1e5;
+}
+html.kc-dark #kc-toc a:hover {
+	background: #393b40;
+}

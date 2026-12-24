@@ -246,6 +246,14 @@
 - Diagrams are redrawn with the light theme and SVG text (`plain`) and saved as SVG or PNG. Images are saved by copying the source file (web images have no save button).
 - JS calls `kcSaveImage(kind, data)`; `preview/ImageSaver` asks for the target and writes it.
 
+### 3.27 Table of contents sidebar in the Preview
+- `web/js/toc.js`: the ☰ button at the top right opens and closes it; the button is hidden when there are no headings. Clicking an entry goes to the heading, and the current heading is highlighted while scrolling.
+- The open state is saved in the workspace through `kcTocChanged(open)` and shared by all previews (`PreviewZoom`).
+
+### 3.28 Reverse scrolling (Preview → Source)
+- In the Split tab and the Markdown Preview view, scrolling the preview scrolls the Source to the same line (`LivePreview.followPreview`).
+- Feedback loops are prevented: JS does not report scrolls to positions set by script, Java accepts reports only while the preview has focus or the mouse, and the Source position reached by following is not sent back to the preview.
+
 ## 4. Architecture
 
 ### 4.1 Layout

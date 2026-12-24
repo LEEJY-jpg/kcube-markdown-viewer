@@ -12,6 +12,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeoutException;
 import java.util.function.BiConsumer;
 import java.util.function.BiPredicate;
+import java.util.function.DoubleConsumer;
 
 import org.eclipse.core.runtime.FileLocator;
 import org.eclipse.core.runtime.URIUtil;
@@ -152,6 +153,12 @@ public class MarkdownBrowser {
 	/** 뷰어 페이지 로딩이 끝나면 실행할 작업 */
 	private final List<Runnable> _readyTasks = new ArrayList<>();
 
+	/** 브라우저에 적용한 목차 사이드바의 열림 상태 */
+	private boolean _appliedToc;
+
+	/** 사용자가 미리보기를 스크롤하면 맨 위 줄을 받는 처리 (없으면 null) */
+	private DoubleConsumer _scrollHandler;
+
 	/** 배율을 파일에 저장하는 지연 작업 */
 	private final Runnable _zoomSaveTask = PreviewZoom::save;
 
@@ -175,6 +182,8 @@ public class MarkdownBrowser {
 					_appliedZoom = -1;
 					_ready = true;
 					applyZoom();
+					_appliedToc = false;
+					applyToc();
 					apply();
 					if (_pendingLine >= 0) {
 						scrollToLine(_pendingLine);
@@ -206,6 +215,8 @@ public class MarkdownBrowser {
 		createZoomFunction();
 		createExportFunction();
 		createImageFunction();
+		createTocFunction();
+		createScrollFunction();
 		_browser.setData(DATA_KEY, this);
 		PlatformUI.getWorkbench().getService(IFocusService.class).addFocusTracker(_browser, FOCUS_ID);
 		PreviewZoom.addListener(_zoomListener);
@@ -353,11 +364,77 @@ public class MarkdownBrowser {
 	}
 
 	/**
+	 * 저장된 목차 사이드바 상태를 적용한다. 이미 같은 상태면 생략한다.
+	 */
+	private void applyToc() {
+		boolean open = PreviewZoom.toc();
+		if (_ready && !_browser.isDisposed() && open != _appliedToc && _browser.execute("setToc(" + open + ");")) {
+			_appliedToc = open;
+		}
+	}
+
+	/**
+	 * @param handler 사용자가 미리보기를 스크롤하면 맨 위의 원본 줄(0 부터, 소수 포함)을 받는 처리
+	 */
+	void setScrollHandler(DoubleConsumer handler) {
+		_scrollHandler = handler;
+	}
+
+	/**
+	 * @return 포커스나 마우스가 미리보기에 있으면 true. 다시 렌더링하며 저절로 밀린 스크롤을 거른다
+	 */
+	private boolean isUserScrolling() {
+		return _browser.isVisible() && (_browser.isFocusControl()
+				|| _browser.getClientArea().contains(_browser.toControl(_browser.getDisplay().getCursorLocation())));
+	}
+
+	/**
+	 * JS 가 사용자의 스크롤을 알리는 kcScrolled(line) 함수를 등록한다. 처리는 콜백이 끝난 뒤로 미룬다.
+	 */
+	private void createScrollFunction() {
+		new BrowserFunction(_browser, "kcScrolled") {
+			@Override
+			public Object function(Object[] arguments) {
+				if (_scrollHandler != null && arguments.length > 0 && arguments[0] instanceof Number line) {
+					_browser.getDisplay().asyncExec(() -> {
+						if (!_browser.isDisposed() && isUserScrolling()) {
+							_scrollHandler.accept(line.doubleValue());
+						}
+					});
+				}
+				return null;
+			}
+		};
+	}
+
+	/**
+	 * JS 의 목차 버튼이 부르는 kcTocChanged(open) 함수를 등록한다.
+	 */
+	private void createTocFunction() {
+		new BrowserFunction(_browser, "kcTocChanged") {
+			@Override
+			public Object function(Object[] arguments) {
+				if (arguments.length > 0 && arguments[0] instanceof Boolean open) {
+					_appliedToc = open; // 이 브라우저에는 이미 적용돼 있다
+					PreviewZoom.setToc(open);
+					Display display = _browser.getDisplay();
+					display.timerExec(-1, _zoomSaveTask);
+					display.timerExec(ZOOM_SAVE_MS, _zoomSaveTask);
+				}
+				return null;
+			}
+		};
+	}
+
+	/**
 	 * 저장된 배율이 바뀌면 다음 UI 이벤트에서 적용한다. 다른 브라우저의 콜백 안에서 바로 실행하면 Edge 가 교착될 수 있다.
 	 */
 	private void onZoomPreferenceChange() {
 		if (!_browser.isDisposed()) {
-			_browser.getDisplay().asyncExec(this::applyZoom);
+			_browser.getDisplay().asyncExec(() -> {
+				applyZoom();
+				applyToc();
+			});
 		}
 	}
 

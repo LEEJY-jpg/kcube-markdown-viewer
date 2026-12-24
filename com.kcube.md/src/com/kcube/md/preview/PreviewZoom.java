@@ -8,7 +8,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Preview 배율을 워크스페이스 설정에 보관한다. 모든 Preview 가 같은 배율을 쓰고 Eclipse 를 다시 켜도 유지된다.
+ * Preview 배율과 목차 사이드바의 열림 상태를 워크스페이스 설정에 보관한다. 모든 Preview 가 같은 값을 쓰고 Eclipse 를 다시 켜도 유지된다.
  */
 final class PreviewZoom {
 
@@ -20,6 +20,9 @@ final class PreviewZoom {
 
 	/** 배율 설정 키 */
 	private static final String KEY = "preview.zoom";
+
+	/** 목차 사이드바 설정 키 */
+	private static final String TOC_KEY = "preview.tocSidebar";
 
 	/** 기본 배율(%) */
 	private static final int DEFAULT_PERCENT = 100;
@@ -41,6 +44,20 @@ final class PreviewZoom {
 	 */
 	static void set(int percent) {
 		node().putInt(KEY, percent);
+	}
+
+	/**
+	 * @return 목차 사이드바를 열어 두면 true
+	 */
+	static boolean toc() {
+		return node().getBoolean(TOC_KEY, false);
+	}
+
+	/**
+	 * @param open 목차 사이드바를 열어 두면 true
+	 */
+	static void setToc(boolean open) {
+		node().putBoolean(TOC_KEY, open);
 	}
 
 	/**

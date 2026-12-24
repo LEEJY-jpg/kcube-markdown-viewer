@@ -15,6 +15,7 @@ An Eclipse plug-in that lets you edit Markdown (`.md`, `.markdown`) files and pr
 - **Outline**: The Outline view lists the headings; click one to jump there in the Source or Preview.
 - **Quick Outline**: Press Ctrl/Cmd+O, type part of a heading, and press Enter to jump there.
 - **Enlarge diagrams and images**: Hover over a diagram or image in the Preview and click ⤢. Zoom with the wheel, drag to move, and save a diagram as SVG or PNG.
+- **Table of contents sidebar**: Click ☰ at the top right of the Preview to list the headings; the current one is highlighted. In the Split tab, scrolling the Preview scrolls the Source too.
 - **Preview search**: Press Ctrl/Cmd+F to open the search bar. The search is case-insensitive and supports Korean; use Enter / Shift+Enter to move between matches.
 - **Preview zoom**: Ctrl/Cmd with `+` / `-` or the mouse wheel zooms the Preview from 50% to 300%, including images, math, and diagrams; Ctrl/Cmd+0 resets it. The zoom level is remembered and shared by all previews.
 - **Same font and theme as Source**: The Preview uses the Eclipse text font and switches to a dark theme when the editor background is dark.

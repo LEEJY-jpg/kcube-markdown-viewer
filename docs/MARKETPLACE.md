@@ -62,6 +62,7 @@ KCube Markdown Viewer lets you edit Markdown (`.md`, `.markdown`) files in Eclip
 - New Markdown File wizard, snippet completion (Ctrl+Space), and renumbering of ordered lists
 - Rename a heading and update the anchor links that point to it
 - Enlarge diagrams and images in the Preview, and save diagrams as SVG or PNG
+- Table of contents sidebar in the Preview, and two-way scroll sync in the Split tab
 - Export to a single HTML file with images, diagrams, and math included, ready to share or print to PDF
 - Fully offline: markdown-it, highlight.js, Mermaid, KaTeX, and CSS are bundled, so no CDN or network access is needed
 

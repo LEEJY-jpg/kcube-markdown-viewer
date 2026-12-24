@@ -17,8 +17,8 @@
 
 - [x] 5. **새 Markdown 파일 마법사와 조각 자동 완성** (표, mermaid, 알림 상자를 Ctrl+Space 로) — 규모: 소
 - [x] 6. **번호 목록 다시 매기기** — 규모: 소
-- [ ] 7. **Preview 목차 사이드바** — 규모: 소~중
-- [ ] 8. **Split 탭 역방향 스크롤** (Preview → Source) — 규모: 중
+- [x] 7. **Preview 목차 사이드바** — 규모: 소~중
+- [x] 8. **Split 탭 역방향 스크롤** (Preview → Source) — 규모: 중
 
 ## 나중에 볼 것
 

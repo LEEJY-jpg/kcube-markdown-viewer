@@ -17,7 +17,7 @@ import com.kcube.md.util.TaskToggle;
 
 /**
  * 텍스트 에디터 하나를 따라가며 {@link MarkdownBrowser} 를 실시간으로 갱신한다. 문서가 바뀌면 300ms 디바운스로 다시
- * 렌더링하고, Source 를 스크롤하면 미리보기도 같은 줄로 스크롤한다.
+ * 렌더링하고, Source 를 스크롤하면 미리보기도 같은 줄로 스크롤한다. 미리보기를 스크롤하면 Source 가 따라온다.
  * <p>
  * Markdown Preview 뷰와 에디터의 Split 탭이 함께 쓴다.
  */
@@ -40,6 +40,9 @@ public class LivePreview {
 
 	/** 현재 추적 중인 에디터의 텍스트 뷰어 (스크롤 감지용, 없으면 null) */
 	private ITextViewer _viewer;
+
+	/** 미리보기를 따라 옮긴 Source 의 맨 위 줄. 이 위치는 미리보기로 되돌려 보내지 않는다 (없으면 NaN) */
+	private double _followedTop = Double.NaN;
 
 	/** 디바운스되어 실행되는 갱신 작업 */
 	private final Runnable _refreshTask = this::refreshNow;
@@ -70,6 +73,20 @@ public class LivePreview {
 		_preview = preview;
 		_preview.setTaskToggleHandler((line, checked) -> TaskToggle.apply(_document, line, checked));
 		_preview.setEditHandler(this::editSource);
+		_preview.setScrollHandler(this::followPreview);
+	}
+
+	/**
+	 * 미리보기의 스크롤을 Source 가 따라간다.
+	 *
+	 * @param line 미리보기 맨 위의 원본 줄 (0 부터, 소수 포함)
+	 */
+	private void followPreview(double line) {
+		if (_tracked == null) {
+			return;
+		}
+		SourceScroll.setTopLine(_tracked, line);
+		_followedTop = SourceScroll.topLine(_tracked);
 	}
 
 	/**
@@ -144,6 +161,7 @@ public class LivePreview {
 			display.timerExec(-1, _refreshTask);
 			display.timerExec(-1, _scrollTask);
 		}
+		_followedTop = Double.NaN;
 		_viewer = null;
 		_document = null;
 		_tracked = null;
@@ -172,6 +190,7 @@ public class LivePreview {
 			return;
 		}
 		_preview.render(_document.get(), EditorInputs.baseUri(_tracked.getEditorInput()));
+		_followedTop = Double.NaN;
 		syncScroll();
 	}
 
@@ -182,6 +201,10 @@ public class LivePreview {
 		if (_preview.getControl().isDisposed() || _tracked == null) {
 			return;
 		}
-		_preview.scrollToLine(SourceScroll.topLine(_tracked));
+		double top = SourceScroll.topLine(_tracked);
+		if (top != _followedTop) {
+			_followedTop = Double.NaN;
+			_preview.scrollToLine(top);
+		}
 	}
 }

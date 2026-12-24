@@ -191,6 +191,10 @@ function renderMarkdown(markdown, baseUri) {
 		renderMath(content); // KaTeX 가 이미 있으면 동기로 채워 스크롤 복원 전에 높이를 확정한다
 	}
 	window.scrollTo(scrollX, scrollY);
+	scriptScrollY = window.pageYOffset;
+	if (typeof updateToc === 'function') {
+		updateToc();
+	}
 	if (typeof reapplySearch === 'function') {
 		reapplySearch();
 	}
@@ -571,7 +575,29 @@ function scrollToLine(line) {
 	var b = anchors[i + 1];
 	var ratio = Math.min(Math.max((line - a.line) / (b.line - a.line), 0), 1);
 	window.scrollTo(window.pageXOffset, a.top + (b.top - a.top) * ratio);
+	scriptScrollY = window.pageYOffset;
 }
+
+/** 스크립트가 마지막으로 맞춘 스크롤 위치. 이 위치로의 스크롤은 사용자가 한 것이 아니므로 알리지 않는다 */
+var scriptScrollY = 0;
+/** 스크롤 위치를 다음 프레임에 알리도록 예약했는지 여부 */
+var scrollReportPending = false;
+
+/**
+ * 사용자가 스크롤하면 맨 위에 보이는 원본 줄을 Java 의 kcScrolled() 에 알린다. (Split 탭에서 Source 가 따라온다)
+ */
+function onScroll() {
+	if (scrollReportPending || typeof window.kcScrolled !== 'function' || Math.abs(window.pageYOffset - scriptScrollY) <= 1) {
+		return;
+	}
+	scrollReportPending = true;
+	requestAnimationFrame(function() {
+		scrollReportPending = false;
+		scriptScrollY = -10; // 사용자가 스크롤했으므로 같은 자리로 돌아와도 알린다
+		window.kcScrolled(getTopLine());
+	});
+}
+window.addEventListener('scroll', onScroll);
 
 /**
  * 화면 맨 위에 보이는 위치를 원본 줄 번호로 환산한다. scrollToLine 의 역함수다.

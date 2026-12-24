@@ -246,6 +246,14 @@
 - 다이어그램은 밝은 테마의 SVG 글자(`plain`)로 다시 그려 SVG·PNG 로 저장한다. 그림은 원본 파일을 복사해 저장한다 (웹 그림은 저장 버튼이 없다).
 - JS 는 `kcSaveImage(kind, data)` 를 부르고 `preview/ImageSaver` 가 저장 위치를 물어 쓴다.
 
+### 3.27 Preview 목차 사이드바
+- `web/js/toc.js`: 오른쪽 위 ☰ 버튼으로 여닫는다. 헤딩이 없으면 버튼을 감춘다. 누르면 그 헤딩으로 가고, 스크롤에 따라 보고 있는 헤딩을 표시한다.
+- 열림 상태는 `kcTocChanged(open)` 으로 워크스페이스에 저장해 모든 Preview 가 같이 쓴다 (`PreviewZoom`).
+
+### 3.28 역방향 스크롤 (Preview → Source)
+- Split 탭과 Markdown Preview 뷰에서 미리보기를 스크롤하면 Source 가 같은 줄로 따라온다 (`LivePreview.followPreview`).
+- 되돌림을 막는다: JS 는 스크립트가 맞춘 위치로의 스크롤을 알리지 않고, Java 는 포커스나 마우스가 미리보기에 있을 때만 받으며, 따라 옮긴 Source 위치는 미리보기로 다시 보내지 않는다.
+
 ## 4. 아키텍처
 
 ### 4.1 구성
