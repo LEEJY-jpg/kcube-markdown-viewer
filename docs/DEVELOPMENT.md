@@ -235,6 +235,17 @@
 - Command `com.kcube.md.command.renumberList` (Markdown menu). It renumbers the lists touched by the cursor or selection, nested lists included, counting from the number of the first item. A list written as all `1.` is counted up too.
 - When the width of a number changes (`9.` → `10.`), the indentation of the lines belonging to that item changes with it (`ListNumbering`).
 
+### 3.25 Renaming headings
+- Command `com.kcube.md.command.renameHeading` (Markdown menu, Alt+Shift+R in Source). The raw text of the heading at the cursor is edited in an input dialog.
+- `link/HeadingRename` compares the `HeadingAnchors` before and after to map old names to new ones (including `-1`, `-2` suffixes of duplicate headings that shift), and rewrites only the fragment of links pointing to them.
+- Links in other documents are searched in all open projects and updated after a confirmation. Documents with unsaved changes are left unsaved. Undo reverts the current document only.
+- Raw HTML `<a href="#...">` links and multi-line Setext headings are not updated.
+
+### 3.26 Enlarging diagrams and images
+- `web/js/lightbox.js`: hovering over a diagram, or an image of at least 80×40px, shows a ⤢ button. A button is used so that it does not clash with double-click (open in Source). Wheel to zoom, drag to move, Esc to close.
+- Diagrams are redrawn with the light theme and SVG text (`plain`) and saved as SVG or PNG. Images are saved by copying the source file (web images have no save button).
+- JS calls `kcSaveImage(kind, data)`; `preview/ImageSaver` asks for the target and writes it.
+
 ## 4. Architecture
 
 ### 4.1 Layout

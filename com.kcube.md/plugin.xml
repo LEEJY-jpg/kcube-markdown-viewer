@@ -43,6 +43,11 @@
          name="Copy as Rich Text"/>
       <command
          categoryId="com.kcube.md.commands"
+         description="Rename the heading at the cursor and update the links that point to it"
+         id="com.kcube.md.command.renameHeading"
+         name="Rename Heading"/>
+      <command
+         categoryId="com.kcube.md.commands"
          description="Jump to a heading by typing its name"
          id="com.kcube.md.command.quickOutline"
          name="Quick Outline"/>
@@ -221,6 +226,11 @@
          contextId="org.eclipse.ui.contexts.window"
          schemeId="org.eclipse.ui.defaultAcceleratorConfiguration"
          sequence="M1+O"/>
+      <key
+         commandId="com.kcube.md.command.renameHeading"
+         contextId="com.kcube.md.sourceScope"
+         schemeId="org.eclipse.ui.defaultAcceleratorConfiguration"
+         sequence="M2+M3+R"/>
       <!-- M1+K 는 Eclipse 의 다음 찾기라서 쓰지 않는다 -->
       <key
          commandId="com.kcube.md.command.link"
@@ -275,6 +285,7 @@
             <command commandId="com.kcube.md.command.italic"/>
             <command commandId="com.kcube.md.command.link"/>
             <command commandId="com.kcube.md.command.renumberList"/>
+            <command commandId="com.kcube.md.command.renameHeading" label="Rename Heading..."/>
             <command commandId="com.kcube.md.command.toc"/>
             <command commandId="com.kcube.md.command.quickOutline"/>
             <separator
@@ -394,6 +405,13 @@
          commandId="com.kcube.md.command.quickOutline">
          <activeWhen>
             <reference definitionId="com.kcube.md.editorActive"/>
+         </activeWhen>
+      </handler>
+      <handler
+         class="com.kcube.md.edit.RenameHeadingHandler"
+         commandId="com.kcube.md.command.renameHeading">
+         <activeWhen>
+            <reference definitionId="com.kcube.md.sourceActive"/>
          </activeWhen>
       </handler>
       <handler

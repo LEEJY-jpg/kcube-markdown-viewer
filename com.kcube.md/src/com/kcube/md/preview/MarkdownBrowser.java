@@ -205,6 +205,7 @@ public class MarkdownBrowser {
 		createEditFunction();
 		createZoomFunction();
 		createExportFunction();
+		createImageFunction();
 		_browser.setData(DATA_KEY, this);
 		PlatformUI.getWorkbench().getService(IFocusService.class).addFocusTracker(_browser, FOCUS_ID);
 		PreviewZoom.addListener(_zoomListener);
@@ -664,6 +665,26 @@ public class MarkdownBrowser {
 									toStrings(arguments[3]), toStrings(arguments[4])));
 						} else {
 							result.completeExceptionally(new IllegalStateException(String.valueOf(arguments[5])));
+						}
+					});
+				}
+				return null;
+			}
+		};
+	}
+
+	/**
+	 * JS 의 크게 보기(lightbox.js)가 저장할 때 부르는 kcSaveImage(kind, data) 함수를 등록한다. 대화상자는 콜백이 끝난 뒤
+	 * 띄운다 (Edge 가 교착될 수 있다).
+	 */
+	private void createImageFunction() {
+		new BrowserFunction(_browser, "kcSaveImage") {
+			@Override
+			public Object function(Object[] arguments) {
+				if (arguments.length > 1 && arguments[0] instanceof String kind && arguments[1] instanceof String data) {
+					_browser.getDisplay().asyncExec(() -> {
+						if (!_browser.isDisposed()) {
+							ImageSaver.save(_browser.getShell(), kind, data);
 						}
 					});
 				}
