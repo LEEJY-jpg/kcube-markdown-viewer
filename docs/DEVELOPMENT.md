@@ -223,6 +223,18 @@
 - SVG cannot be pasted, so mermaid diagrams become PNG. A canvas cannot take `foreignObject`, so they are drawn again with `htmlLabels: false`. A diagram that cannot be drawn is left as source code.
 - Math becomes TeX source, checkboxes become ☑/☐ characters, and links other than `http(s)` and `mailto` keep only their text. Local images are data URIs (the target program has to support them).
 
+### 3.22 Quick Outline
+- Command `com.kcube.md.command.quickOutline` (Ctrl/Cmd+O, Markdown menu). The key binding is in the window context so that it also works on the Preview tab; the handler is active only while a Markdown editor is.
+- The headings of `HeadingParser` are shown in the `QuickOutlineDialog` popup. The heading of the current line is selected first, and picking one behaves like the Outline view.
+
+### 3.23 New file and snippets
+- `wizard/NewMarkdownFileWizard`: File > New > *Markdown File*. It writes the file name as a `#` title and opens the Source tab.
+- `source/Snippets`: Ctrl+Space at the start of a line (only indentation and a word before the cursor) proposes snippets. The link completion (`LinkCompletion`) hands over when the cursor is not in a link. Front matter is proposed on the first line only.
+
+### 3.24 Renumbering lists
+- Command `com.kcube.md.command.renumberList` (Markdown menu). It renumbers the lists touched by the cursor or selection, nested lists included, counting from the number of the first item. A list written as all `1.` is counted up too.
+- When the width of a number changes (`9.` → `10.`), the indentation of the lines belonging to that item changes with it (`ListNumbering`).
+
 ## 4. Architecture
 
 ### 4.1 Layout

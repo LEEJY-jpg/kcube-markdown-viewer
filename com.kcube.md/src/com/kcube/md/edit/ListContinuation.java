@@ -46,7 +46,7 @@ public class ListContinuation extends DefaultIndentLineAutoEditStrategy {
 	 * @param start 표시의 줄 안 위치
 	 * @param end   표시와 뒤 공백 다음의 줄 안 위치
 	 */
-	private record Level(int depth, boolean quote, int start, int end) {
+	record Level(int depth, boolean quote, int start, int end) {
 	}
 
 	/**
@@ -127,7 +127,7 @@ public class ListContinuation extends DefaultIndentLineAutoEditStrategy {
 	 * @param line    줄 번호
 	 * @return 표시 목록. 구분선이거나 표시가 없으면 빈 목록
 	 */
-	private static List<Level> levels(BlockScanner scanner, List<String> lines, int line) {
+	static List<Level> levels(BlockScanner scanner, List<String> lines, int line) {
 		String text = lines.get(line);
 		List<Container> containers = new ArrayList<>();
 		List<Level> levels = new ArrayList<>();

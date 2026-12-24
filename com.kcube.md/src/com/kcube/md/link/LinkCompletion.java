@@ -26,11 +26,12 @@ import org.eclipse.ui.texteditor.ITextEditor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.kcube.md.source.Snippets;
 import com.kcube.md.util.EditorInputs;
 
 /**
  * Source 에서 링크 주소를 쓸 때 파일·폴더 이름과 헤딩 이름을 제안한다. {@code [글](} 뒤에서는 파일을, {@code #} 뒤에서는
- * 헤딩을 보여 준다. 링크 밖에서는 아무것도 제안하지 않는다.
+ * 헤딩을 보여 준다. 링크 밖의 줄 처음에서는 {@link Snippets 조각}을 제안한다.
  */
 public final class LinkCompletion implements IContentAssistProcessor {
 
@@ -74,14 +75,15 @@ public final class LinkCompletion implements IContentAssistProcessor {
 	/**
 	 * @param viewer 텍스트 뷰어
 	 * @param offset 커서 위치
-	 * @return 제안 목록. 링크 주소를 쓰는 자리가 아니면 null
+	 * @return 제안 목록. 제안할 것이 없으면 null
 	 */
 	@Override
 	public ICompletionProposal[] computeCompletionProposals(ITextViewer viewer, int offset) {
 		try {
 			Typing typing = typing(viewer.getDocument(), offset);
 			if (typing == null) {
-				return null;
+				List<ICompletionProposal> snippets = Snippets.proposals(viewer.getDocument(), offset);
+				return snippets.isEmpty() ? null : snippets.toArray(ICompletionProposal[]::new);
 			}
 			int hash = typing.typed().indexOf('#');
 			List<ICompletionProposal> proposals = hash < 0 ? files(viewer, typing) : headings(viewer, typing, hash);

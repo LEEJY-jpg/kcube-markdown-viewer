@@ -1,6 +1,7 @@
 package com.kcube.md.editor;
 
 import java.nio.file.Path;
+import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
 import org.eclipse.core.runtime.IProgressMonitor;
@@ -36,8 +37,10 @@ import org.slf4j.LoggerFactory;
 import com.kcube.md.export.HtmlExporter;
 import com.kcube.md.link.AnchorRevealer;
 import com.kcube.md.link.LinkOpener;
+import com.kcube.md.outline.HeadingParser;
 import com.kcube.md.outline.MarkdownHeading;
 import com.kcube.md.outline.MarkdownOutlinePage;
+import com.kcube.md.outline.QuickOutlineDialog;
 import com.kcube.md.prefs.Settings;
 import com.kcube.md.preview.LivePreview;
 import com.kcube.md.preview.MarkdownBrowser;
@@ -362,6 +365,33 @@ public class MarkdownMultiPageEditor extends MultiPageEditorPart implements Anch
 			_splitLive.untrack();
 			_splitLive.track(_textEditor);
 		}
+	}
+
+	/**
+	 * 헤딩 이름으로 이동하는 팝업을 연다. 헤딩이 없으면 상태 줄에 알린다.
+	 */
+	public void openQuickOutline() {
+		IDocument document = getDocument();
+		if (document == null) {
+			return;
+		}
+		List<MarkdownHeading> headings = HeadingParser.parse(document.get());
+		if (headings.isEmpty()) {
+			getEditorSite().getActionBars().getStatusLineManager().setMessage("No headings in this document.");
+			return;
+		}
+		new QuickOutlineDialog(getSite().getShell(), headings, currentLine(), this::revealHeading).open();
+	}
+
+	/**
+	 * @return 보고 있는 원본 줄. Preview 탭이면 맨 위 줄, 그 밖에는 커서가 있는 줄
+	 */
+	private int currentLine() {
+		if (getActivePage() == _previewIndex && _preview != null) {
+			return (int) Math.max(0, _preview.getTopLine());
+		}
+		return _textEditor.getSelectionProvider().getSelection() instanceof ITextSelection selection
+				? selection.getStartLine() : 0;
 	}
 
 	/**

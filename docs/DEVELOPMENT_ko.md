@@ -223,6 +223,18 @@
 - mermaid 는 SVG 를 붙여 넣을 수 없어 PNG 로 바꾼다. `foreignObject` 가 있으면 canvas 로 옮길 수 없으므로 `htmlLabels: false` 로 다시 그린다. 그릴 수 없으면 원문을 코드로 남긴다.
 - 수식은 TeX 원문, 체크박스는 ☑/☐ 글자로 바꾸고, `http(s)`·`mailto` 가 아닌 링크는 글자만 남긴다. 로컬 이미지는 data URI 다 (붙여 넣는 프로그램이 지원해야 보인다).
 
+### 3.22 Quick Outline
+- 명령 `com.kcube.md.command.quickOutline` (Ctrl/Cmd+O, Markdown 메뉴). Preview 탭에서도 쓰도록 단축키는 창 범위에 두고, 핸들러는 Markdown 에디터가 활성일 때만 켠다.
+- `HeadingParser` 의 헤딩을 `QuickOutlineDialog` 팝업에 보여 준다. 보고 있는 줄이 속한 헤딩을 먼저 고르고, 이동은 Outline 과 같다.
+
+### 3.23 새 파일과 조각
+- `wizard/NewMarkdownFileWizard`: File > New > *Markdown File*. 파일 이름을 `#` 제목으로 넣고 Source 탭에서 연다.
+- `source/Snippets`: 줄 처음(들여쓰기와 낱말만 있는 자리)에서 Ctrl+Space 를 누르면 조각을 제안한다. 링크 자동 완성(`LinkCompletion`)이 링크 자리가 아닐 때 넘긴다. front matter 는 첫 줄에서만 제안한다.
+
+### 3.24 번호 다시 매기기
+- 명령 `com.kcube.md.command.renumberList` (Markdown 메뉴). 커서나 선택이 걸친 목록을 하위 목록까지, 첫 항목의 번호부터 차례로 매긴다. 모두 `1.` 로 쓴 목록도 차례대로 바꾼다.
+- 번호의 자릿수가 바뀌면 (`9.` → `10.`) 그 항목에 딸린 줄의 들여쓰기를 같이 바꾼다 (`ListNumbering`).
+
 ## 4. 아키텍처
 
 ### 4.1 구성

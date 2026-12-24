@@ -43,6 +43,16 @@
          name="Copy as Rich Text"/>
       <command
          categoryId="com.kcube.md.commands"
+         description="Jump to a heading by typing its name"
+         id="com.kcube.md.command.quickOutline"
+         name="Quick Outline"/>
+      <command
+         categoryId="com.kcube.md.commands"
+         description="Renumber the ordered list at the cursor, or the lists in the selection"
+         id="com.kcube.md.command.renumberList"
+         name="Renumber List"/>
+      <command
+         categoryId="com.kcube.md.commands"
          description="Align the columns of the Markdown table at the cursor, or of all tables in the selection"
          id="com.kcube.md.command.formatTable"
          name="Format Table"/>
@@ -112,6 +122,26 @@
       <super type="org.eclipse.core.resources.problemmarker"/>
       <super type="org.eclipse.core.resources.textmarker"/>
       <persistent value="false"/>
+   </extension>
+
+   <!-- File > New > Markdown File -->
+   <extension point="org.eclipse.ui.newWizards">
+      <category
+         id="com.kcube.md.newCategory"
+         name="Markdown"/>
+      <wizard
+         category="com.kcube.md.newCategory"
+         class="com.kcube.md.wizard.NewMarkdownFileWizard"
+         icon="icons/md.png"
+         id="com.kcube.md.newFile"
+         name="Markdown File">
+         <description>Create a new Markdown file</description>
+      </wizard>
+   </extension>
+   <extension point="org.eclipse.ui.perspectiveExtensions">
+      <perspectiveExtension targetID="*">
+         <newWizardShortcut id="com.kcube.md.newFile"/>
+      </perspectiveExtension>
    </extension>
 
    <!-- Window > Preferences 의 설정 화면 -->
@@ -185,6 +215,12 @@
          contextId="com.kcube.md.sourceScope"
          schemeId="org.eclipse.ui.defaultAcceleratorConfiguration"
          sequence="M1+I"/>
+      <!-- Preview 탭에서도 쓰도록 창 범위에 둔다. 핸들러는 Markdown 에디터가 활성일 때만 켜진다 -->
+      <key
+         commandId="com.kcube.md.command.quickOutline"
+         contextId="org.eclipse.ui.contexts.window"
+         schemeId="org.eclipse.ui.defaultAcceleratorConfiguration"
+         sequence="M1+O"/>
       <!-- M1+K 는 Eclipse 의 다음 찾기라서 쓰지 않는다 -->
       <key
          commandId="com.kcube.md.command.link"
@@ -238,7 +274,9 @@
             <command commandId="com.kcube.md.command.bold"/>
             <command commandId="com.kcube.md.command.italic"/>
             <command commandId="com.kcube.md.command.link"/>
+            <command commandId="com.kcube.md.command.renumberList"/>
             <command commandId="com.kcube.md.command.toc"/>
+            <command commandId="com.kcube.md.command.quickOutline"/>
             <separator
                name="table"
                visible="true"/>
@@ -350,6 +388,20 @@
          <enabledWhen>
             <reference definitionId="com.kcube.md.editorActive"/>
          </enabledWhen>
+      </handler>
+      <handler
+         class="com.kcube.md.outline.QuickOutlineHandler"
+         commandId="com.kcube.md.command.quickOutline">
+         <activeWhen>
+            <reference definitionId="com.kcube.md.editorActive"/>
+         </activeWhen>
+      </handler>
+      <handler
+         class="com.kcube.md.edit.RenumberListHandler"
+         commandId="com.kcube.md.command.renumberList">
+         <activeWhen>
+            <reference definitionId="com.kcube.md.sourceActive"/>
+         </activeWhen>
       </handler>
       <handler
          class="com.kcube.md.link.CheckLinksHandler"

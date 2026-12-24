@@ -13,6 +13,7 @@ Eclipse에서 Markdown(`.md`, `.markdown`) 파일을 **Source / Preview** 탭으
 - **더블클릭으로 고치기**: Preview 에서 고칠 곳을 더블클릭하면 Source 의 그 줄이 열리고 낱말이 선택됩니다.
 - **실시간 Markdown Preview 뷰**: Window > Show View > Other… > Markdown > *Markdown Preview* 에서 편집 내용을 입력 즉시 옆 뷰로 확인할 수 있습니다.
 - **Outline**: Outline 뷰에 헤딩 목차가 나오고, 누르면 Source 나 Preview 에서 그 위치로 이동합니다.
+- **Quick Outline**: Ctrl/Cmd+O 를 누르고 헤딩 이름 일부를 입력한 뒤 Enter 로 바로 이동합니다.
 - **Preview 검색**: Ctrl/Cmd+F 로 검색바를 열어 대소문자 구분 없이 검색합니다. 한글을 지원하며 Enter / Shift+Enter 로 이동합니다.
 - **Preview 확대/축소**: Ctrl/Cmd 와 `+` / `-` 또는 마우스 휠로 이미지·수식·다이어그램까지 50~300% 로 확대/축소하고, Ctrl/Cmd+0 으로 되돌립니다. 배율은 저장되며 모든 Preview 에 함께 적용됩니다.
 - **Source와 같은 글꼴·테마**: Eclipse 텍스트 글꼴을 Preview에 그대로 적용하고, 에디터 배경이 어두우면 다크 테마로 바뀝니다.
@@ -27,6 +28,8 @@ Eclipse에서 Markdown(`.md`, `.markdown`) 파일을 **Source / Preview** 탭으
 - **이미지·주소 붙여넣기**: 갈무리한 화면이나 이미지 파일을 Source 에 붙여 넣거나 끌어다 놓으면 문서 옆 `images` 폴더에 저장하고 `![](images/...)` 를 넣습니다. 글자를 고르고 웹 주소를 붙여 넣으면 링크가 됩니다.
 - **엑셀 셀 붙여넣기**: 엑셀이나 Google Sheets 에서 복사한 셀을 Source 에 붙여 넣으면 열을 맞춘 Markdown 표가 됩니다.
 - **편집 단축키**: Source 에서 Ctrl/Cmd+B 와 Ctrl/Cmd+I 로 선택한 글자나 커서가 있는 낱말을 굵게·기울임으로 바꾸거나 되돌리고, Ctrl/Cmd+Alt+K 로 링크를 만듭니다. 목록·작업 목록·인용에서 Enter 를 누르면 다음 기호나 번호가 이어지고, 빈 항목에서 누르면 목록이 끝납니다.
+- **새 파일과 조각**: File > New > *Markdown File* 로 제목이 든 파일을 만듭니다. 줄 처음에서 Ctrl+Space 를 누르면 표, 코드 블록, Mermaid 다이어그램, 알림 상자, 작업 목록 등을 넣습니다.
+- **번호 다시 매기기**: Markdown > *Renumber List* 가 커서가 있는 번호 목록(하위 목록 포함)의 번호를 차례대로 맞춥니다.
 - **표 정렬**: Source 에서 Ctrl/Cmd+Shift+F (또는 Markdown > *Format Table*)를 누르면 커서가 있는 표의 열 너비를 맞춥니다. 한글은 2칸으로 계산합니다. 여러 표를 선택하면 한 번에 맞추며, 저장할 때 자동으로 바꾸지는 않습니다.
 - **표 편집**: 표 안에서 Tab / Shift+Tab 을 누르면 다음/이전 칸으로 이동하고, 마지막 칸에서 Tab 을 누르면 행이 추가됩니다. 행과 열은 Markdown 메뉴에서 넣고 지웁니다.
 - **목차**: Markdown > *Insert/Update Table of Contents* 가 커서 아래에 있는 헤딩의 링크 목록을 넣습니다. 헤딩을 바꾼 뒤 다시 실행하면 새로 고칩니다.
