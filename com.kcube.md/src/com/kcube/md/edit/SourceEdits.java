@@ -52,6 +52,14 @@ final class SourceEdits {
 	}
 
 	/**
+	 * @param editor 텍스트 에디터
+	 * @return 고칠 수 있으면 true. 읽기 전용이면 이클립스가 쓰기 가능으로 바꿀지 묻는다
+	 */
+	static boolean editable(ITextEditor editor) {
+		return !(editor instanceof ITextEditorExtension2 ext) || ext.validateEditorInputState();
+	}
+
+	/**
 	 * 실행 취소 한 번으로 모두 되돌아가도록 묶어서 문서를 바꾼다. 읽기 전용이면 (이클립스의 확인을 거쳐) 바꾸지 않는다.
 	 *
 	 * @param editor 텍스트 에디터
@@ -60,7 +68,7 @@ final class SourceEdits {
 	 * @throws BadLocationException 위치가 문서를 벗어난 경우
 	 */
 	static boolean apply(ITextEditor editor, Change change) throws BadLocationException {
-		if (editor instanceof ITextEditorExtension2 ext && !ext.validateEditorInputState()) {
+		if (!editable(editor)) {
 			return false;
 		}
 		IRewriteTarget target = editor.getAdapter(IRewriteTarget.class);

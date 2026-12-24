@@ -127,4 +127,17 @@ public record LinkTarget(Kind kind, String url, Path path, String fragment) {
 		}
 		return out.toString(StandardCharsets.UTF_8);
 	}
+
+	/**
+	 * 파일 이름을 링크 주소에 쓸 수 있게 바꾼다. 한글은 읽기 쉽도록 그대로 둔다.
+	 *
+	 * @param name   파일 이름
+	 * @param angled 꺾쇠 안에 쓰면 true
+	 * @return 주소에 넣을 이름
+	 */
+	public static String encode(String name, boolean angled) {
+		String encoded = name.replace("%", "%25").replace("#", "%23").replace("?", "%3F").replace("<", "%3C")
+				.replace(">", "%3E");
+		return angled ? encoded : encoded.replace(" ", "%20").replace("(", "%28").replace(")", "%29");
+	}
 }

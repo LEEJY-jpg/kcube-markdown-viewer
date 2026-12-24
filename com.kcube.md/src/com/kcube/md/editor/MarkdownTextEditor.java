@@ -5,6 +5,8 @@ import java.util.ListResourceBundle;
 import org.eclipse.core.runtime.CoreException;
 import org.eclipse.jface.action.IAction;
 import org.eclipse.jface.text.source.ISourceViewer;
+import org.eclipse.jface.text.source.IVerticalRuler;
+import org.eclipse.jface.text.source.SourceViewer;
 import org.eclipse.jface.util.PropertyChangeEvent;
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.custom.SashForm;
@@ -17,6 +19,7 @@ import org.eclipse.ui.texteditor.ContentAssistAction;
 import org.eclipse.ui.texteditor.ITextEditorActionConstants;
 import org.eclipse.ui.texteditor.ITextEditorActionDefinitionIds;
 
+import com.kcube.md.edit.SmartPaste;
 import com.kcube.md.link.BrokenLinkMarker;
 import com.kcube.md.source.MarkdownColors;
 import com.kcube.md.source.MarkdownPartitions;
@@ -89,6 +92,43 @@ public class MarkdownTextEditor extends TextEditor {
 		IAction assist = new ContentAssistAction(labels, "ContentAssist.", this);
 		assist.setActionDefinitionId(ITextEditorActionDefinitionIds.CONTENT_ASSIST_PROPOSALS);
 		setAction(ITextEditorActionConstants.CONTENT_ASSIST, assist);
+	}
+
+	/**
+	 * 붙여넣기가 이미지와 주소를 Markdown 으로 바꾸는 텍스트 뷰어를 만든다. 나머지는 기본 텍스트 에디터와 같다.
+	 *
+	 * @param parent 부모 컴포짓
+	 * @param ruler  왼쪽 눈금자
+	 * @param styles 텍스트 위젯 스타일
+	 * @return 텍스트 뷰어
+	 */
+	@Override
+	protected ISourceViewer createSourceViewer(Composite parent, IVerticalRuler ruler, int styles) {
+		fAnnotationAccess = getAnnotationAccess();
+		fOverviewRuler = createOverviewRuler(getSharedColors());
+		ISourceViewer viewer = new SourceViewer(parent, ruler, getOverviewRuler(), isOverviewRulerVisible(), styles) {
+			@Override
+			public void doOperation(int operation) {
+				if (operation != PASTE || !SmartPaste.paste(MarkdownTextEditor.this)) {
+					super.doOperation(operation);
+				}
+			}
+		};
+		getSourceViewerDecorationSupport(viewer);
+		return viewer;
+	}
+
+	/**
+	 * 글자 끌어다 놓기에 더해, 이미지 파일을 놓으면 이미지 문법을 넣는다.
+	 *
+	 * @param viewer Source 의 텍스트 뷰어
+	 */
+	@Override
+	protected void installTextDragAndDrop(ISourceViewer viewer) {
+		super.installTextDragAndDrop(viewer);
+		if (viewer != null) {
+			SmartPaste.installDrop(this, viewer.getTextWidget());
+		}
 	}
 
 	/**

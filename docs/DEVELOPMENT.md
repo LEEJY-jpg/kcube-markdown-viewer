@@ -184,6 +184,13 @@
 - `LinkHandler` puts the cursor in the address, or in the text when a web address was selected. Inside an existing link it selects the address.
 - `ListContinuation` is the auto-edit strategy for Enter. It continues bullets, numbers, check boxes, and quotes; on an empty item it removes the marker, or goes back to the outer list. Following numbers are not renumbered, to keep Git diffs small, and a list that uses `1.` for every item keeps doing so. It does nothing in code, math, and HTML blocks.
 
+### 3.17 Paste and drop (Source)
+- The text viewer of `MarkdownTextEditor` offers each paste to `SmartPaste` first and falls back to the normal paste. Nothing is converted inside code blocks or rules, or in block selection mode.
+- Image files come first, then text, then image data. Programs such as Excel put both text and a picture on the clipboard, so a picture is ignored when there is text.
+- Images are saved in an `images` folder next to the md file (`ImageFiles`). Screenshots are named `image-date-time.png`. A number is added when the name is taken, unless the content is the same, in which case the existing file is used. Files in the same project are not copied but linked with a relative path. Undo reverts the document only; the saved file stays.
+- Pasting a single web address over selected text makes a link with the same rules as `LinkHandler`. If the selection is an address or already a link, it is simply replaced.
+- A drop is handled only when every file is an image; other files open in an editor as Eclipse does. It wraps the Eclipse drop handling, so it does not work when text drag and drop is turned off in the preferences.
+
 ## 4. Architecture
 
 ### 4.1 Layout
@@ -242,7 +249,8 @@ kcube-markdown-viewer/
 │       │   ├── InlineEdits.java, InlineText.java   # emphasis and link rules within a line
 │       │   ├── ListContinuation.java           # Enter in lists and quotes
 │       │   ├── SourceLines.java                # editable text of a line (no markers or code)
-│       │   └── SourceEdits.java                # shared by editing commands (single undo, status line)
+│       │   ├── SourceEdits.java                # shared by editing commands (single undo, status line)
+│       │   └── SmartPaste.java, ImageFiles.java    # paste and drop, saving images
 │       ├── export/
 │       │   ├── ExportHtmlHandler.java          # Export to HTML command (target and result dialogs)
 │       │   └── HtmlExporter.java               # adds CSS, images, and fonts and writes the HTML file

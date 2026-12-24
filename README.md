@@ -22,6 +22,7 @@ An Eclipse plug-in that lets you edit Markdown (`.md`, `.markdown`) files and pr
 - **Front matter**: YAML properties between `---` lines at the top of a file are shown as a table, not as a heading.
 - **HTML tags**: Safe tags used on GitHub, such as `<details>`, `<img width>`, `<sub>`, `<kbd>`, and `<p align>`, are rendered, and comments are hidden. Scripts never run.
 - **Images**: Images with paths relative to the md file are displayed.
+- **Paste images and URLs**: Paste a screenshot or an image file into the Source, or drop one there, to save it in an `images` folder next to the document and insert `![](images/...)`. Pasting a web address over selected text makes a link.
 - **Editing shortcuts**: In the Source, Ctrl/Cmd+B and Ctrl/Cmd+I toggle bold and italic on the selection or the word at the cursor, and Ctrl/Cmd+Alt+K makes a link. Enter continues a list, task list, or quote with the next marker or number; Enter on an empty item ends the list.
 - **Table formatting**: Press Ctrl/Cmd+Shift+F in the Source (or Markdown > *Format Table*) to align the columns of the table at the cursor, counting Korean and other wide characters as two columns. Select several tables to align them all. Nothing is reformatted automatically on save.
 - **Export to HTML**: File > *Export to HTML...* (or the toolbar button) writes a single HTML file with the images, diagrams, and math included. Send it to people without Eclipse, or open it in a browser and print it to PDF.

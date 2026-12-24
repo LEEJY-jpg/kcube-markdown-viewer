@@ -7,4 +7,5 @@ Bundle-Vendor: KCube
 Fragment-Host: com.kcube.md
 Bundle-RequiredExecutionEnvironment: JavaSE-17
 Automatic-Module-Name: com.kcube.md.tests
-Import-Package: org.junit.jupiter.api;version="[5.10.0,6.0.0)"
+Import-Package: org.junit.jupiter.api;version="[5.10.0,6.0.0)",
+ org.junit.jupiter.api.io;version="[5.10.0,6.0.0)"

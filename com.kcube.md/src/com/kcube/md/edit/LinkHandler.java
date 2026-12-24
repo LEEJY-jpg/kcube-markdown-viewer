@@ -34,7 +34,7 @@ public class LinkHandler extends AbstractHandler {
 			return null;
 		}
 		try {
-			SourceEdits.status(editor, link(editor, document, selection));
+			SourceEdits.status(editor, link(editor, document, selection.getOffset(), selection.getLength(), null));
 		} catch (BadLocationException e) {
 			if (_log.isErrorEnabled()) {
 				_log.error("Failed to insert link", e);
@@ -44,22 +44,26 @@ public class LinkHandler extends AbstractHandler {
 	}
 
 	/**
-	 * @param editor    텍스트 에디터
-	 * @param document  문서
-	 * @param selection 선택 영역 또는 커서
+	 * 고른 글자를 링크로 만든다. 주소를 주지 않으면 주소를 쓸 자리에 커서를 둔다.
+	 *
+	 * @param editor   텍스트 에디터
+	 * @param document 문서
+	 * @param offset   선택 영역의 시작 또는 커서
+	 * @param length   선택 영역의 길이
+	 * @param url      넣을 주소 (null 이면 비워 둔다)
 	 * @return 링크를 만들 수 없는 이유 (만들었으면 null)
 	 * @throws BadLocationException 위치가 문서를 벗어난 경우
 	 */
-	private static String link(ITextEditor editor, IDocument document, ITextSelection selection)
+	static String link(ITextEditor editor, IDocument document, int offset, int length, String url)
 			throws BadLocationException {
-		int line = document.getLineOfOffset(selection.getOffset());
-		if (line != document.getLineOfOffset(selection.getOffset() + selection.getLength())) {
+		int line = document.getLineOfOffset(offset);
+		if (line != document.getLineOfOffset(offset + length)) {
 			return "Select text on a single line to make a link.";
 		}
 		List<String> lines = SourceLines.of(document);
 		int start = document.getLineOffset(line);
-		int from = selection.getOffset() - start;
-		int to = from + selection.getLength();
+		int from = offset - start;
+		int to = from + length;
 		List<Range> texts = new SourceLines(lines, line).texts(line);
 		if (texts.isEmpty()) {
 			return "Links cannot be used here.";
@@ -81,13 +85,17 @@ public class LinkHandler extends AbstractHandler {
 			}
 			String text = lines.get(line).substring(range.from(), range.to());
 			Result result = InlineEdits.link(text, a - range.from(), b - range.from());
-			if (result == null) {
+			boolean unchanged = result != null && result.text().equals(text);
+			if (result == null || unchanged && url != null) {
 				return "The selection already contains a link.";
 			}
-			int offset = start + range.from();
-			if (result.text().equals(text)
-					|| SourceEdits.apply(editor, target -> target.replace(offset, text.length(), result.text()))) {
-				editor.selectAndReveal(offset + result.from(), result.to() - result.from());
+			int at = start + range.from();
+			String address = url == null ? "" : url;
+			String linked = new StringBuilder(result.text()).insert(result.from(), address).toString();
+			if (unchanged || SourceEdits.apply(editor, target -> target.replace(at, text.length(), linked))) {
+				// 주소까지 넣었으면 링크 뒤에서 이어 쓴다
+				int caret = url == null ? result.from() : result.from() + url.length() + 1;
+				editor.selectAndReveal(at + caret, url == null ? result.to() - result.from() : 0);
 			}
 			return null;
 		}

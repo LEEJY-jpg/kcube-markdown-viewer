@@ -46,6 +46,7 @@ KCube Markdown Viewer lets you edit Markdown (`.md`, `.markdown`) files in Eclip
 - Code block syntax highlighting, a copy button, and collapse/expand; click inline code to copy it; Mermaid diagrams
 - Math with KaTeX (`$...$`, `$$...$$`, ```` ```math ````)
 - Images with paths relative to the md file are displayed
+- Paste or drop images into the Source: they are saved next to the document and linked; paste a URL over selected text to make a link
 - Editing shortcuts in the Source: bold (Ctrl/Cmd+B), italic (Ctrl/Cmd+I), link (Ctrl/Cmd+Alt+K), and Enter to continue lists
 - Align table columns with a shortcut (Ctrl/Cmd+Shift+F), including tables with Korean or other wide characters
 - Export to a single HTML file with images, diagrams, and math included, ready to share or print to PDF

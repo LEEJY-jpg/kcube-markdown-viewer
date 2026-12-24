@@ -135,7 +135,7 @@ public final class LinkCompletion implements IContentAssistProcessor {
 			String name = file.getFileName().toString() + (directory ? "/" : "");
 			Image icon = PlatformUI.getWorkbench().getSharedImages()
 					.getImage(directory ? ISharedImages.IMG_OBJ_FOLDER : ISharedImages.IMG_OBJ_FILE);
-			proposals.add(new LinkProposal(viewer, start, end - start, encode(name, typing.angled()), name, icon, directory));
+			proposals.add(new LinkProposal(viewer, start, end - start, LinkTarget.encode(name, typing.angled()), name, icon, directory));
 		}
 		return proposals;
 	}
@@ -220,19 +220,6 @@ public final class LinkCompletion implements IContentAssistProcessor {
 			end++;
 		}
 		return end;
-	}
-
-	/**
-	 * 파일 이름을 링크 주소에 쓸 수 있게 바꾼다. 한글은 읽기 쉽도록 그대로 둔다.
-	 *
-	 * @param name   파일 이름
-	 * @param angled 꺾쇠 안에 쓰면 true
-	 * @return 주소에 넣을 이름
-	 */
-	private static String encode(String name, boolean angled) {
-		String encoded = name.replace("%", "%25").replace("#", "%23").replace("?", "%3F").replace("<", "%3C")
-				.replace(">", "%3E");
-		return angled ? encoded : encoded.replace(" ", "%20").replace("(", "%28").replace(")", "%29");
 	}
 
 	/**
