@@ -20,6 +20,7 @@ import org.eclipse.ui.texteditor.ITextEditorActionConstants;
 import org.eclipse.ui.texteditor.ITextEditorActionDefinitionIds;
 
 import com.kcube.md.edit.SmartPaste;
+import com.kcube.md.edit.TableCells;
 import com.kcube.md.link.BrokenLinkMarker;
 import com.kcube.md.source.MarkdownColors;
 import com.kcube.md.source.MarkdownPartitions;
@@ -95,7 +96,8 @@ public class MarkdownTextEditor extends TextEditor {
 	}
 
 	/**
-	 * 붙여넣기가 이미지와 주소를 Markdown 으로 바꾸는 텍스트 뷰어를 만든다. 나머지는 기본 텍스트 에디터와 같다.
+	 * 붙여넣기가 이미지와 주소를 Markdown 으로 바꾸고, 표에서 Tab 과 Shift+Tab 이 칸을 옮기는 텍스트 뷰어를 만든다. 나머지는
+	 * 기본 텍스트 에디터와 같다.
 	 *
 	 * @param parent 부모 컴포짓
 	 * @param ruler  왼쪽 눈금자
@@ -106,14 +108,23 @@ public class MarkdownTextEditor extends TextEditor {
 	protected ISourceViewer createSourceViewer(Composite parent, IVerticalRuler ruler, int styles) {
 		fAnnotationAccess = getAnnotationAccess();
 		fOverviewRuler = createOverviewRuler(getSharedColors());
-		ISourceViewer viewer = new SourceViewer(parent, ruler, getOverviewRuler(), isOverviewRulerVisible(), styles) {
+		SourceViewer viewer = new SourceViewer(parent, ruler, getOverviewRuler(), isOverviewRulerVisible(), styles) {
 			@Override
 			public void doOperation(int operation) {
-				if (operation != PASTE || !SmartPaste.paste(MarkdownTextEditor.this)) {
+				// Shift+Tab 은 이클립스가 내어쓰기 명령으로 받으므로 여기서 가로챈다
+				boolean done = operation == PASTE && SmartPaste.paste(MarkdownTextEditor.this)
+						|| operation == SHIFT_LEFT && TableCells.move(MarkdownTextEditor.this, true);
+				if (!done) {
 					super.doOperation(operation);
 				}
 			}
 		};
+		viewer.prependVerifyKeyListener(event -> {
+			if (event.doit && event.character == SWT.TAB && (event.stateMask & SWT.MODIFIER_MASK) == 0
+					&& !viewer.getTextWidget().getBlockSelection() && TableCells.move(this, false)) {
+				event.doit = false;
+			}
+		});
 		getSourceViewerDecorationSupport(viewer);
 		return viewer;
 	}

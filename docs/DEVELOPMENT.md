@@ -166,6 +166,7 @@
 - `TableFormatter` changes only spaces and the number of `-` in the delimiter row. It finds tables and splits cells with the same rules as markdown-it, so the Preview stays the same. For example, `|` inside inline code still splits a cell, and only `\|` is a literal.
 - `BlockScanner` peels off quotes and lists one level at a time to find tables inside them, and skips fenced code, math, and HTML blocks. Ambiguous tables that could turn into another block when edited (such as one starting with `- a | b` and no leading `|`) and tables inside footnotes are left alone.
 - `TextWidth` counts Korean, Chinese, and emoji as two columns and combining characters as zero. The table looks straight on screen only with a font whose Korean characters are exactly two columns wide (such as D2Coding).
+- `TableCells` moves between cells with Tab / Shift+Tab and inserts or deletes rows and columns, aligning the table each time. Tab is handled by a `VerifyKeyListener`; Shift+Tab reaches Eclipse first as the shift-left command, so it is intercepted in the viewer's `doOperation(SHIFT_LEFT)`. Before the first `|`, or with several lines selected, the keys indent as usual.
 - Editing shortcuts are bound to `com.kcube.md.sourceScope`, a child of the standard text editor scope, so they do not clash with other editors.
 
 ### 3.15 Links between documents
@@ -246,6 +247,7 @@ kcube-markdown-viewer/
 │       ├── edit/
 │       │   ├── FormatTableHandler.java         # Format Table command
 │       │   ├── TableFormatter.java             # finds tables and aligns the columns
+│       │   ├── TableCells.java, TableHandler.java # moving between cells, inserting and deleting rows and columns
 │       │   ├── TextWidth.java                  # character width (Korean = 2)
 │       │   ├── EmphasisHandler.java, LinkHandler.java  # Bold, Italic, Insert Link commands
 │       │   ├── InlineEdits.java, InlineText.java   # emphasis and link rules within a line

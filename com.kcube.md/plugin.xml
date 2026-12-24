@@ -43,6 +43,26 @@
          name="Format Table"/>
       <command
          categoryId="com.kcube.md.commands"
+         description="Insert a row below the table row at the cursor"
+         id="com.kcube.md.command.insertTableRow"
+         name="Insert Table Row"/>
+      <command
+         categoryId="com.kcube.md.commands"
+         description="Insert a column to the right of the table column at the cursor"
+         id="com.kcube.md.command.insertTableColumn"
+         name="Insert Table Column"/>
+      <command
+         categoryId="com.kcube.md.commands"
+         description="Delete the table row at the cursor"
+         id="com.kcube.md.command.deleteTableRow"
+         name="Delete Table Row"/>
+      <command
+         categoryId="com.kcube.md.commands"
+         description="Delete the table column at the cursor"
+         id="com.kcube.md.command.deleteTableColumn"
+         name="Delete Table Column"/>
+      <command
+         categoryId="com.kcube.md.commands"
          description="Make the selected text or the word at the cursor bold, or remove the bold marks"
          id="com.kcube.md.command.bold"
          name="Bold"/>
@@ -144,6 +164,10 @@
                name="table"
                visible="true"/>
             <command commandId="com.kcube.md.command.formatTable"/>
+            <command commandId="com.kcube.md.command.insertTableRow"/>
+            <command commandId="com.kcube.md.command.insertTableColumn"/>
+            <command commandId="com.kcube.md.command.deleteTableRow"/>
+            <command commandId="com.kcube.md.command.deleteTableColumn"/>
             <separator
                name="export"
                visible="true"/>
@@ -195,6 +219,34 @@
       <handler
          class="com.kcube.md.edit.FormatTableHandler"
          commandId="com.kcube.md.command.formatTable">
+         <activeWhen>
+            <reference definitionId="com.kcube.md.sourceActive"/>
+         </activeWhen>
+      </handler>
+      <handler
+         class="com.kcube.md.edit.TableHandler"
+         commandId="com.kcube.md.command.insertTableRow">
+         <activeWhen>
+            <reference definitionId="com.kcube.md.sourceActive"/>
+         </activeWhen>
+      </handler>
+      <handler
+         class="com.kcube.md.edit.TableHandler"
+         commandId="com.kcube.md.command.insertTableColumn">
+         <activeWhen>
+            <reference definitionId="com.kcube.md.sourceActive"/>
+         </activeWhen>
+      </handler>
+      <handler
+         class="com.kcube.md.edit.TableHandler"
+         commandId="com.kcube.md.command.deleteTableRow">
+         <activeWhen>
+            <reference definitionId="com.kcube.md.sourceActive"/>
+         </activeWhen>
+      </handler>
+      <handler
+         class="com.kcube.md.edit.TableHandler"
+         commandId="com.kcube.md.command.deleteTableColumn">
          <activeWhen>
             <reference definitionId="com.kcube.md.sourceActive"/>
          </activeWhen>

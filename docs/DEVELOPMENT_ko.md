@@ -166,6 +166,7 @@
 - `TableFormatter` 는 공백과 구분 줄의 `-` 개수만 바꾼다. 표를 찾고 칸을 나누는 규칙이 markdown-it 과 같아서 Preview 결과는 그대로다. 예를 들어 인라인 코드 안의 `|` 도 칸을 나누고 `\|` 만 글자로 본다.
 - `BlockScanner` 가 인용·목록을 한 겹씩 벗겨 그 안의 표도 찾고, 펜스 코드·수식·HTML 블록 안은 건너뛴다. 고치면 다른 블록으로 바뀔 수 있는 애매한 표(예: `|` 없이 `- a | b` 로 시작)와 각주 안의 표는 건드리지 않는다.
 - `TextWidth` 는 한글·한자·이모지를 2칸, 결합 문자를 0칸으로 센다. 화면에서 반듯하게 보이려면 한글 폭이 정확히 2칸인 글꼴(D2Coding 등)이 필요하다.
+- `TableCells` 는 표 안의 Tab / Shift+Tab 으로 칸을 옮기고 행과 열을 넣고 뺀다. 그때마다 그 표의 열 너비도 맞춘다. Tab 은 `VerifyKeyListener` 로, Shift+Tab 은 이클립스가 내어쓰기 명령으로 먼저 받으므로 뷰어의 `doOperation(SHIFT_LEFT)` 에서 가로챈다. 첫 `|` 앞이나 여러 줄 선택에서는 원래 들여쓰기를 한다.
 - 편집 단축키는 `com.kcube.md.sourceScope` (기본 텍스트 에디터 범위의 하위) 에 묶어 다른 에디터의 단축키와 겹치지 않는다.
 
 ### 3.15 문서 간 링크
@@ -246,6 +247,7 @@ kcube-markdown-viewer/
 │       ├── edit/
 │       │   ├── FormatTableHandler.java         # 표 정렬 명령
 │       │   ├── TableFormatter.java             # 표 찾기, 열 너비 맞추기
+│       │   ├── TableCells.java, TableHandler.java # 표에서 칸 이동, 행·열 넣고 빼기
 │       │   ├── TextWidth.java                  # 글자 폭 (한글 2칸)
 │       │   ├── EmphasisHandler.java, LinkHandler.java  # 굵게·기울임·링크 명령
 │       │   ├── InlineEdits.java, InlineText.java   # 한 줄 안의 강조·링크 규칙

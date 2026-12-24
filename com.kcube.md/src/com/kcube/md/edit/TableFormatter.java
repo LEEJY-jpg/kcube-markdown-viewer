@@ -304,7 +304,7 @@ public final class TableFormatter {
 	 * @param from 표가 시작되는 위치
 	 * @return 칸마다의 [시작, 끝) 위치. 줄 맨 앞·맨 뒤의 {@code |} 바깥쪽은 칸으로 치지 않는다
 	 */
-	private static List<int[]> cellRanges(String text, int from) {
+	static List<int[]> cellRanges(String text, int from) {
 		List<int[]> ranges = new ArrayList<>();
 		int start = from;
 		for (int i = from; i < text.length(); i++) {
@@ -319,6 +319,20 @@ public final class TableFormatter {
 			ranges.add(new int[] { start, text.length() });
 		}
 		return ranges;
+	}
+
+	/**
+	 * @param text  줄
+	 * @param range {@link #cellRanges} 가 찾은 칸
+	 * @return 칸에서 앞뒤 공백을 뺀 내용의 [시작, 끝) 위치. 빈 칸이면 첫 공백 다음의 빈 범위
+	 */
+	static int[] content(String text, int[] range) {
+		int start = trimStart(text, range[0], range[1]);
+		if (start == range[1]) {
+			int inside = Math.min(range[0] + 1, range[1]);
+			return new int[] { inside, inside };
+		}
+		return new int[] { start, trimEnd(text, start, range[1]) };
 	}
 
 	/**

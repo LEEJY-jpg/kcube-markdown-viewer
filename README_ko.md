@@ -27,6 +27,7 @@ Eclipse에서 Markdown(`.md`, `.markdown`) 파일을 **Source / Preview** 탭으
 - **엑셀 셀 붙여넣기**: 엑셀이나 Google Sheets 에서 복사한 셀을 Source 에 붙여 넣으면 열을 맞춘 Markdown 표가 됩니다.
 - **편집 단축키**: Source 에서 Ctrl/Cmd+B 와 Ctrl/Cmd+I 로 선택한 글자나 커서가 있는 낱말을 굵게·기울임으로 바꾸거나 되돌리고, Ctrl/Cmd+Alt+K 로 링크를 만듭니다. 목록·작업 목록·인용에서 Enter 를 누르면 다음 기호나 번호가 이어지고, 빈 항목에서 누르면 목록이 끝납니다.
 - **표 정렬**: Source 에서 Ctrl/Cmd+Shift+F (또는 Markdown > *Format Table*)를 누르면 커서가 있는 표의 열 너비를 맞춥니다. 한글은 2칸으로 계산합니다. 여러 표를 선택하면 한 번에 맞추며, 저장할 때 자동으로 바꾸지는 않습니다.
+- **표 편집**: 표 안에서 Tab / Shift+Tab 을 누르면 다음/이전 칸으로 이동하고, 마지막 칸에서 Tab 을 누르면 행이 추가됩니다. 행과 열은 Markdown 메뉴에서 넣고 지웁니다.
 - **HTML 내보내기**: File > *Export to HTML...* (또는 툴바 버튼)로 이미지·다이어그램·수식까지 담은 HTML 파일 하나를 만듭니다. Eclipse 가 없는 사람에게 보내거나, 브라우저에서 열어 PDF 로 인쇄할 수 있습니다.
 - **완전 오프라인**: markdown-it, highlight.js, Mermaid, KaTeX, CSS를 모두 플러그인에 포함하며 CDN을 사용하지 않습니다.
 
