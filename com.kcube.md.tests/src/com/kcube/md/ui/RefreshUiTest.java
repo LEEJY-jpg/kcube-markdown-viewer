@@ -23,7 +23,7 @@ import org.junit.jupiter.api.io.TempDir;
 import com.kcube.md.editor.MarkdownMultiPageEditor;
 
 /**
- * 파일이 밖에서 바뀌었을 때 Preview 탭의 자동 갱신과 F5.
+ * 파일이 밖에서 바뀌었을 때 Preview 탭의 자동 갱신과 에디터의 F5.
  */
 class RefreshUiTest {
 
@@ -107,7 +107,7 @@ class RefreshUiTest {
 		assertFalse(_ws.editor.isDirty());
 	}
 
-	/** 뷰어가 받은 F5 도 파일을 다시 읽는다. Split 탭에서는 연결하지 않는다 */
+	/** 뷰어가 받은 F5 도 파일을 다시 읽는다. Split 탭의 미리보기도 같다 */
 	@Test
 	void viewerKeyReadsDisk() throws Exception {
 		IFile file = _ws.file("a.md", "# 처음\n\n글\n");
@@ -117,7 +117,67 @@ class RefreshUiTest {
 		assertEquals(Boolean.TRUE, browser.evaluate(PRESS_F5));
 		Workspace.waitFor("update", () -> shows(browser, "바뀜"));
 		_ws.show(Workspace.SPLIT);
-		assertEquals(Boolean.FALSE, _ws.browser().evaluate(PRESS_F5));
+		Browser split = _ws.browser();
+		writeOutside(file.getLocation().toFile().toPath(), "# 또바뀜\n\n글\n");
+		assertEquals(Boolean.TRUE, split.evaluate(PRESS_F5));
+		Workspace.waitFor("split update", () -> shows(split, "또바뀜"));
+	}
+
+	/** Source 에 포커스가 있는 Split 탭에서도 F5 가 동작하고, Source 의 커서와 스크롤이 남는다 */
+	@Test
+	void refreshWorksInSplit() throws Exception {
+		String text = "# 처음\n\n" + "문단\n\n".repeat(200);
+		IFile file = _ws.file("a.md", text);
+		_ws.open(file, Workspace.SPLIT);
+		Browser browser = _ws.browser();
+		_ws.viewer().setSelectedRange(_ws.document().getLineOffset(110), 0);
+		_ws.viewer().setTopIndex(100);
+		sleep(200);
+		int top = _ws.viewer().getTopIndex();
+		writeOutside(file.getLocation().toFile().toPath(), text + "바뀜\n");
+		_ws.run(REFRESH);
+		Workspace.waitFor("update", () -> shows(browser, "바뀜"));
+		sleep(500);
+		assertEquals(110, _ws.document().getLineOfOffset(_ws.viewer().getSelectedRange().x));
+		assertEquals(top, _ws.viewer().getTopIndex());
+		assertTrue(((Number) browser.evaluate("return window.pageYOffset;")).doubleValue() > 0);
+	}
+
+	/** 커서가 화면 밖에 있어도, 파일을 다시 읽은 뒤 커서 쪽으로 튀지 않는다 (자동 갱신과 작업 공간 밖의 파일의 F5) */
+	@Test
+	void reloadKeepsScrollAwayFromCaret(@TempDir Path folder) throws Exception {
+		String text = "# 처음\n\n" + "문단\n\n".repeat(200);
+		IFile file = _ws.file("a.md", text);
+		_ws.open(file, Workspace.SPLIT);
+		_ws.browser();
+		_ws.viewer().setSelectedRange(0, 0);
+		_ws.viewer().setTopIndex(100);
+		file.setContents(new ByteArrayInputStream((text + "바뀜\n").getBytes(StandardCharsets.UTF_8)), true, false, null);
+		Workspace.waitFor("reload", () -> _ws.document().get().contains("바뀜"));
+		sleep(500);
+		assertEquals(100, _ws.viewer().getTopIndex());
+
+		Path path = Files.writeString(folder.resolve("out.md"), text);
+		_ws.editor = (MarkdownMultiPageEditor) IDE.openEditorOnFileStore(Workspace.page(), EFS.getStore(path.toUri()));
+		_ws.show(Workspace.SPLIT);
+		_ws.browser();
+		_ws.viewer().setSelectedRange(0, 0);
+		_ws.viewer().setTopIndex(100);
+		writeOutside(path, text + "바뀜\n");
+		_ws.run(REFRESH);
+		Workspace.waitFor("external reload", () -> _ws.document().get().contains("바뀜"));
+		sleep(500);
+		assertEquals(100, _ws.viewer().getTopIndex());
+	}
+
+	/** Source 탭에서도 F5 로 다시 읽는다 */
+	@Test
+	void refreshWorksInSource() throws Exception {
+		IFile file = _ws.file("a.md", "# 처음\n\n글\n");
+		_ws.open(file, Workspace.SOURCE);
+		writeOutside(file.getLocation().toFile().toPath(), "# 바뀜\n\n글\n");
+		_ws.run(REFRESH);
+		Workspace.waitFor("update", () -> _ws.document().get().contains("바뀜"));
 	}
 
 	/** 저장하지 않은 변경은 F5 를 눌러도 남는다 */

@@ -261,6 +261,7 @@ public class MarkdownMultiPageEditor extends MultiPageEditorPart implements Anch
 			Composite side = _textEditor.getSidePane();
 			try {
 				_splitPreview = new MarkdownBrowser(side);
+				_splitPreview.setRefreshHandler(this::refreshFromDisk);
 				_splitLive = new LivePreview(_splitPreview);
 			} catch (SWTError | SWTException e) {
 				if (_log.isErrorEnabled()) {
@@ -329,11 +330,11 @@ public class MarkdownMultiPageEditor extends MultiPageEditorPart implements Anch
 	}
 
 	/**
-	 * 디스크의 파일이 바뀌었는지 확인해 다시 읽고 Preview 탭을 다시 렌더링한다 (F5). 저장하지 않은 변경이 있으면 디스크
+	 * 디스크의 파일이 바뀌었는지 확인해 다시 읽고 보이는 미리보기(Preview·Split 탭)를 다시 렌더링한다 (F5). 저장하지 않은 변경이 있으면 디스크
 	 * 내용으로 덮어쓰지 않고 편집 중인 내용을 렌더링한다.
 	 */
 	public void refreshFromDisk() {
-		if (_preview == null || _textEditor == null) {
+		if (_textEditor == null) {
 			return;
 		}
 		IFile file = ResourceUtil.getFile(_textEditor.getEditorInput());
@@ -344,7 +345,7 @@ public class MarkdownMultiPageEditor extends MultiPageEditorPart implements Anch
 		}
 		// 다른 작업이 작업 공간을 잠그고 있어도 화면이 멈추지 않게 백그라운드에서 확인한다. 바뀐 파일은 이클립스가 문서로
 		// 다시 읽고, 그 변경은 문서 리스너가 받아 렌더링한다
-		Display display = _preview.getControl().getDisplay();
+		Display display = getSite().getShell().getDisplay();
 		Job job = Job.create("Refreshing " + file.getName(), monitor -> {
 			try {
 				file.refreshLocal(IResource.DEPTH_ZERO, monitor);
@@ -372,12 +373,15 @@ public class MarkdownMultiPageEditor extends MultiPageEditorPart implements Anch
 	}
 
 	/**
-	 * Preview 탭이 보이면 내용이 그대로여도 다시 렌더링한다. 불러오지 못한 그림과 깨진 링크도 다시 확인한다.
+	 * Preview 탭이나 Split 탭이 보이면 내용이 그대로여도 미리보기를 다시 렌더링한다. 불러오지 못한 그림과 깨진 링크도 다시 확인한다.
 	 */
 	private void rerenderPreview() {
 		if (_previewDocument != null && !_preview.getControl().isDisposed()) {
 			_preview.invalidate();
 			refreshPreview();
+		} else if (_splitLive != null && _splitLive.getTracked() != null) {
+			_splitPreview.invalidate();
+			_splitLive.refreshNow();
 		}
 	}
 

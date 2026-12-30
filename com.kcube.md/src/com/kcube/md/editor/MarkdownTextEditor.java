@@ -22,6 +22,8 @@ import org.eclipse.ui.IEditorInput;
 import org.eclipse.ui.editors.text.IFoldingCommandIds;
 import org.eclipse.ui.editors.text.TextEditor;
 import org.eclipse.ui.texteditor.ContentAssistAction;
+import org.eclipse.ui.texteditor.IDocumentProvider;
+import org.eclipse.ui.texteditor.IElementStateListener;
 import org.eclipse.ui.texteditor.ITextEditorActionConstants;
 import org.eclipse.ui.texteditor.ITextEditorActionDefinitionIds;
 
@@ -35,6 +37,7 @@ import com.kcube.md.source.MarkdownColors;
 import com.kcube.md.source.MarkdownPartitions;
 import com.kcube.md.source.MarkdownSourceViewerConfiguration;
 import com.kcube.md.util.EditorTheme;
+import com.kcube.md.util.SourceScroll;
 
 /**
  * Source 탭과 Split 탭이 함께 쓰는 텍스트 에디터. 에디터 오른쪽에 미리보기를 붙일 수 있는 옆 패널을 둔다.
@@ -70,6 +73,48 @@ public class MarkdownTextEditor extends TextEditor {
 
 	/** 미리보기가 들어가는 오른쪽 패널 */
 	private Composite _sidePane;
+
+	/** 디스크에서 다시 읽는 내용으로 바뀌기 직전에 화면 맨 위에 있던 원본 줄 */
+	private double _topBeforeReload = -1;
+
+	/** {@link #_reloadListener} 를 붙인 문서 제공자 (없으면 null) */
+	private IDocumentProvider _watchedProvider;
+
+	/**
+	 * 파일을 다시 읽을 때 스크롤 위치를 지키는 리스너. 이클립스는 커서만 되돌리고 커서가 있는 곳으로 스크롤하므로, 그
+	 * 뒤에 보던 줄을 다시 맨 위로 올린다.
+	 */
+	private final IElementStateListener _reloadListener = new IElementStateListener() {
+		@Override
+		public void elementContentAboutToBeReplaced(Object element) {
+			if (element != null && element.equals(getEditorInput())) {
+				_topBeforeReload = SourceScroll.topLine(MarkdownTextEditor.this);
+			}
+		}
+
+		@Override
+		public void elementContentReplaced(Object element) {
+			if (element != null && element.equals(getEditorInput())) {
+				SourceScroll.setTopLine(MarkdownTextEditor.this, _topBeforeReload);
+				_topBeforeReload = -1;
+			}
+		}
+
+		@Override
+		public void elementDirtyStateChanged(Object element, boolean isDirty) {
+			// nothing to do
+		}
+
+		@Override
+		public void elementDeleted(Object element) {
+			// nothing to do
+		}
+
+		@Override
+		public void elementMoved(Object originalElement, Object movedElement) {
+			// nothing to do
+		}
+	};
 
 	/**
 	 * 기본 텍스트 에디터 설정에 Markdown 문법 색을 더한 뷰어 설정을 쓴다.
@@ -179,7 +224,7 @@ public class MarkdownTextEditor extends TextEditor {
 	}
 
 	/**
-	 * 입력을 연 뒤 문서에 Markdown 파티셔너(펜스 코드 블록·HTML 주석)를 붙인다.
+	 * 입력을 연 뒤 문서에 Markdown 파티셔너(펜스 코드 블록·HTML 주석)를 붙이고, 파일을 다시 읽는지 지켜본다.
 	 *
 	 * @param input 에디터 입력
 	 * @throws CoreException 입력을 열 수 없는 경우
@@ -189,6 +234,25 @@ public class MarkdownTextEditor extends TextEditor {
 		super.doSetInput(input);
 		if (getDocumentProvider() != null) {
 			MarkdownPartitions.install(getDocumentProvider().getDocument(input));
+		}
+		watchReload(getDocumentProvider());
+	}
+
+	/**
+	 * 파일을 다시 읽는지 지켜볼 문서 제공자를 바꾼다. 커서를 되돌리는 기본 에디터의 리스너보다 뒤에 붙어야 한다.
+	 *
+	 * @param provider 문서 제공자 (null 이면 그만 지켜본다)
+	 */
+	private void watchReload(IDocumentProvider provider) {
+		if (provider == _watchedProvider) {
+			return;
+		}
+		if (_watchedProvider != null) {
+			_watchedProvider.removeElementStateListener(_reloadListener);
+		}
+		_watchedProvider = provider;
+		if (provider != null) {
+			provider.addElementStateListener(_reloadListener);
 		}
 	}
 
@@ -258,10 +322,11 @@ public class MarkdownTextEditor extends TextEditor {
 	}
 
 	/**
-	 * 접기 도우미를 함께 정리한다.
+	 * 접기 도우미와 문서 제공자의 리스너를 함께 정리한다.
 	 */
 	@Override
 	public void dispose() {
+		watchReload(null);
 		if (_folding != null) {
 			_folding.dispose();
 			_folding = null;

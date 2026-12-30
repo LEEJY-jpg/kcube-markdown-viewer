@@ -42,7 +42,7 @@
 - **Preview 탭**: SWT `Browser`에 JS 뷰어 로드
   - Preview 탭으로 전환될 때 최신 내용으로 렌더링
   - Preview 탭이 보이는 동안 문서 변경을 지켜보다가 300ms 디바운스로 다시 렌더링한다. `git pull` 등으로 디스크에서 다시 읽은 내용이 탭을 바꾸지 않아도 보인다.
-  - F5 (`ActionFactory.REFRESH`, `MarkdownEditorContributor` 가 Preview 탭에서만 연결) 는 `refreshFromDisk()` 를 부른다. 작업 공간의 파일은 백그라운드 작업에서 `refreshLocal` 로 확인해 이클립스가 문서를 다시 읽게 하고, 작업 공간 밖의 파일은 바뀌었으면 디스크 내용으로 되돌린다. 저장하지 않은 변경은 덮어쓰지 않는다. 브라우저가 키를 이클립스로 넘기지 않는 경우를 위해 뷰어도 `kcRefresh()` 로 F5 를 전달한다.
+  - F5 (`ActionFactory.REFRESH`, `MarkdownEditorContributor` 가 모든 탭에서 연결) 는 `refreshFromDisk()` 를 부르고, Preview·Split 탭에 보이는 미리보기를 다시 렌더링한다. 작업 공간의 파일은 백그라운드 작업에서 `refreshLocal` 로 확인해 이클립스가 문서를 다시 읽게 하고, 작업 공간 밖의 파일은 바뀌었으면 디스크 내용으로 되돌린다. 저장하지 않은 변경은 덮어쓰지 않는다. 파일을 다시 읽으면 이클립스는 커서만 되돌리고 그쪽으로 스크롤하므로, `MarkdownTextEditor` 가 보던 줄을 다시 맨 위로 올린다 (`IElementStateListener`). 브라우저가 키를 이클립스로 넘기지 않는 경우를 위해 뷰어도 `kcRefresh()` 로 F5 를 전달한다.
   - 파일을 처음 열면 Preview 탭을 먼저 표시. 설정(3.20)으로 바꿀 수 있다 (탭 순서는 Source, Preview, Split 으로 유지)
 - **Split 탭**: 왼쪽 Source, 오른쪽 실시간 미리보기 (반반, 경계선 드래그로 조절)
   - 새 컨트롤을 만들지 않고 Source 탭의 에디터 컨트롤을 공유한다. 탭 항목 데이터에 텍스트 에디터를 넣어 Split 탭에서도 편집 단축키·전역 액션이 Source 탭과 똑같이 동작한다.
