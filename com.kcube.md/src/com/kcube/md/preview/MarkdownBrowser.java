@@ -163,6 +163,9 @@ public class MarkdownBrowser {
 	/** 사용자가 미리보기를 스크롤하면 맨 위 줄을 받는 처리 (없으면 null) */
 	private DoubleConsumer _scrollHandler;
 
+	/** 뷰어에서 F5 를 눌렀을 때 실행할 동작 (없으면 null) */
+	private Runnable _refreshHandler;
+
 	/** 비교 기준 원문. null 이면 비교하지 않고 렌더링한다 */
 	private String _diffBase;
 
@@ -227,6 +230,7 @@ public class MarkdownBrowser {
 		createImageFunction();
 		createTocFunction();
 		createScrollFunction();
+		createRefreshFunction();
 		_browser.setData(DATA_KEY, this);
 		PlatformUI.getWorkbench().getService(IFocusService.class).addFocusTracker(_browser, FOCUS_ID);
 		PreviewZoom.addListener(_zoomListener);
@@ -297,6 +301,13 @@ public class MarkdownBrowser {
 		_markdown = markdown == null ? "" : markdown;
 		_baseUri = baseUri == null ? "" : baseUri;
 		apply();
+	}
+
+	/**
+	 * 전달 이력을 버려, 다음 렌더링 요청이 같은 내용이어도 다시 렌더링하게 한다.
+	 */
+	public void invalidate() {
+		_appliedMarkdown = null;
 	}
 
 	/**
@@ -425,6 +436,38 @@ public class MarkdownBrowser {
 					});
 				}
 				return null;
+			}
+		};
+	}
+
+	/**
+	 * @param handler 뷰어에서 F5 를 눌렀을 때 실행할 동작
+	 */
+	public void setRefreshHandler(Runnable handler) {
+		_refreshHandler = handler;
+	}
+
+	/**
+	 * 뷰어가 F5 를 받았을 때 호출하는 JS 함수를 만든다. 브라우저가 키를 이클립스로 넘기지 않아도 F5 가 동작하게 한다.
+	 */
+	private void createRefreshFunction() {
+		new BrowserFunction(_browser, "kcRefresh") {
+			/**
+			 * @param arguments 쓰지 않음
+			 * @return 처리했으면 true, 연결된 동작이 없으면 false
+			 */
+			@Override
+			public Object function(Object[] arguments) {
+				Runnable handler = _refreshHandler;
+				if (handler == null) {
+					return false;
+				}
+				_browser.getDisplay().asyncExec(() -> {
+					if (!_browser.isDisposed()) {
+						handler.run();
+					}
+				});
+				return true;
 			}
 		};
 	}

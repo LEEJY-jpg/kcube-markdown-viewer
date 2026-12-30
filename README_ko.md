@@ -10,6 +10,7 @@ Eclipse에서 Markdown(`.md`, `.markdown`) 파일을 **Source / Preview** 탭으
 - **Source 탭 문법 색**: 헤딩, 목록, 인용, 코드, 링크, 강조에 색을 입히며 다크 테마용 색을 따로 씁니다.
 - **접기**: Source 의 왼쪽 눈금자에서 헤딩 아래 본문과 여러 줄 코드 블록·주석·front matter 를 접고 펼칩니다. Markdown > *Folding* 으로 모두 접거나 펼칠 수 있습니다.
 - **스크롤 동기화**: 탭을 바꿔도 보던 위치가 이어지고, Split 탭과 Markdown Preview 뷰는 Source 스크롤을 따라갑니다.
+- **새로 고침**: `git pull` 등으로 디스크의 파일이 바뀐 것을 Eclipse 가 알아채면 열려 있는 Preview 도 자동으로 갱신됩니다. Preview 탭에서 F5 를 누르면 디스크를 바로 확인하며, 저장하지 않은 편집 내용은 유지됩니다.
 - **더블클릭으로 고치기**: Preview 에서 고칠 곳을 더블클릭하면 Source 의 그 줄이 열리고 낱말이 선택됩니다.
 - **실시간 Markdown Preview 뷰**: Window > Show View > Other… > Markdown > *Markdown Preview* 에서 편집 내용을 입력 즉시 옆 뷰로 확인할 수 있습니다.
 - **Outline**: Outline 뷰에 헤딩 목차가 나오고, 누르면 Source 나 Preview 에서 그 위치로 이동합니다.

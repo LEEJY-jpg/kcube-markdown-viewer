@@ -38,6 +38,19 @@ public class MarkdownEditorContributor extends MultiPageEditorActionBarContribut
 		}
 	};
 
+	/** Preview 탭이 활성일 때 Refresh(F5) 에 연결할, 파일을 다시 읽는 액션 */
+	private final IAction _previewRefresh = new Action() {
+		/**
+		 * 활성 에디터의 파일을 다시 읽고 Preview 를 갱신한다.
+		 */
+		@Override
+		public void run() {
+			if (getPage() != null && getPage().getActiveEditor() instanceof MarkdownMultiPageEditor editor) {
+				editor.refreshFromDisk();
+			}
+		}
+	};
+
 	/**
 	 * 활성 페이지가 바뀔 때 전역 액션 핸들러를 갈아 끼운다.
 	 *
@@ -57,6 +70,7 @@ public class MarkdownEditorContributor extends MultiPageEditorActionBarContribut
 			}
 			bars.setGlobalActionHandler(id, action);
 		}
+		bars.setGlobalActionHandler(ActionFactory.REFRESH.getId(), textEditor == null ? _previewRefresh : null);
 		bars.updateActionBars();
 	}
 }

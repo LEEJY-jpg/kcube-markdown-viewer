@@ -1,15 +1,21 @@
 package com.kcube.md.editor;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
+import org.eclipse.core.resources.IFile;
+import org.eclipse.core.resources.IResource;
 import org.eclipse.core.runtime.IProgressMonitor;
 import org.eclipse.jface.dialogs.ErrorDialog;
 import org.eclipse.core.runtime.IStatus;
 import org.eclipse.core.runtime.Status;
+import org.eclipse.core.runtime.jobs.Job;
 import org.eclipse.jface.text.BadLocationException;
+import org.eclipse.jface.text.DocumentEvent;
 import org.eclipse.jface.text.IDocument;
+import org.eclipse.jface.text.IDocumentListener;
 import org.eclipse.jface.text.IRegion;
 import org.eclipse.jface.text.ITextSelection;
 import org.eclipse.swt.SWT;
@@ -28,7 +34,9 @@ import org.eclipse.ui.IEditorInput;
 import org.eclipse.ui.IEditorSite;
 import org.eclipse.ui.IURIEditorInput;
 import org.eclipse.ui.PartInitException;
+import org.eclipse.ui.ide.ResourceUtil;
 import org.eclipse.ui.part.MultiPageEditorPart;
+import org.eclipse.ui.texteditor.IDocumentProviderExtension3;
 import org.eclipse.ui.texteditor.ITextEditor;
 import org.eclipse.ui.views.contentoutline.IContentOutlinePage;
 import org.slf4j.Logger;
@@ -62,6 +70,9 @@ public class MarkdownMultiPageEditor extends MultiPageEditorPart implements Anch
 	/** Source 탭 페이지 인덱스 */
 	private static final int PAGE_SOURCE = 0;
 
+	/** Preview 탭이 보이는 동안 문서가 바뀌었을 때 다시 렌더링하기까지의 지연(ms) */
+	private static final int PREVIEW_DEBOUNCE_MS = 300;
+
 	/** Source·Split 탭이 공유하는 텍스트 에디터 */
 	private MarkdownTextEditor _textEditor;
 
@@ -88,6 +99,25 @@ public class MarkdownMultiPageEditor extends MultiPageEditorPart implements Anch
 
 	/** Outline 뷰에 보여 줄 헤딩 트리 페이지 (Outline 이 처음 요청할 때 만든다) */
 	private MarkdownOutlinePage _outlinePage;
+
+	/** Preview 탭이 변경을 지켜보는 문서 (Preview 탭이 보이지 않으면 null) */
+	private IDocument _previewDocument;
+
+	/** 디바운스되어 실행되는 Preview 탭 갱신 작업 */
+	private final Runnable _previewTask = this::updateVisiblePreview;
+
+	/** Preview 탭이 보이는 동안 디스크에서 다시 읽는 등으로 문서가 바뀌면 갱신을 예약하는 리스너 */
+	private final IDocumentListener _previewListener = new IDocumentListener() {
+		@Override
+		public void documentAboutToBeChanged(DocumentEvent event) {
+			// nothing to do
+		}
+
+		@Override
+		public void documentChanged(DocumentEvent event) {
+			schedulePreviewUpdate();
+		}
+	};
 
 	/**
 	 * 파일 기반 입력만 허용한다.
@@ -150,6 +180,7 @@ public class MarkdownMultiPageEditor extends MultiPageEditorPart implements Anch
 			_preview = new MarkdownBrowser(page);
 			_preview.setTaskToggleHandler((line, checked) -> TaskToggle.apply(getDocument(), line, checked));
 			_preview.setEditHandler(this::editSource);
+			_preview.setRefreshHandler(this::refreshFromDisk);
 		} catch (SWTError | SWTException e) {
 			if (_log.isErrorEnabled()) {
 				_log.error("Failed to create browser for preview", e);
@@ -208,8 +239,11 @@ public class MarkdownMultiPageEditor extends MultiPageEditorPart implements Anch
 			if (_preview != null) {
 				_preview.scrollToLine(line);
 			}
-		} else if (isSourcePage(newPageIndex)) {
-			SourceScroll.setTopLine(_textEditor, line);
+		} else {
+			trackPreview(null);
+			if (isSourcePage(newPageIndex)) {
+				SourceScroll.setTopLine(_textEditor, line);
+			}
 		}
 		if (newPageIndex == _splitIndex) {
 			startSplitPreview();
@@ -242,15 +276,108 @@ public class MarkdownMultiPageEditor extends MultiPageEditorPart implements Anch
 	}
 
 	/**
-	 * 편집 중인 문서를 JS 뷰어로 전달해 렌더링한다.
+	 * 편집 중인 문서를 JS 뷰어로 전달해 렌더링하고, Preview 탭을 떠날 때까지 문서 변경을 지켜본다.
 	 */
 	private void refreshPreview() {
 		if (_preview == null) {
 			return;
 		}
 		IDocument document = getDocument();
+		trackPreview(document);
 		if (document != null) {
 			_preview.render(document.get(), EditorInputs.baseUri(getEditorInput()));
+		}
+	}
+
+	/**
+	 * Preview 탭이 변경을 지켜볼 문서를 바꾼다.
+	 *
+	 * @param document 지켜볼 문서 (null 이면 그만 지켜본다)
+	 */
+	private void trackPreview(IDocument document) {
+		if (document == _previewDocument) {
+			return;
+		}
+		if (_previewDocument != null) {
+			_previewDocument.removeDocumentListener(_previewListener);
+		}
+		_previewDocument = document;
+		if (document != null) {
+			document.addDocumentListener(_previewListener);
+		}
+	}
+
+	/**
+	 * Preview 탭 갱신을 지연 실행으로 예약한다. 이미 예약돼 있으면 다시 센다 (debounce).
+	 */
+	private void schedulePreviewUpdate() {
+		if (_preview.getControl().isDisposed()) {
+			return;
+		}
+		Display display = _preview.getControl().getDisplay();
+		display.timerExec(-1, _previewTask);
+		display.timerExec(PREVIEW_DEBOUNCE_MS, _previewTask);
+	}
+
+	/**
+	 * Preview 탭이 아직 보이면 다시 렌더링한다. 그사이 탭을 바꿨으면 돌아올 때 렌더링하므로 건너뛴다.
+	 */
+	private void updateVisiblePreview() {
+		if (_previewDocument != null && !_preview.getControl().isDisposed()) {
+			refreshPreview();
+		}
+	}
+
+	/**
+	 * 디스크의 파일이 바뀌었는지 확인해 다시 읽고 Preview 탭을 다시 렌더링한다 (F5). 저장하지 않은 변경이 있으면 디스크
+	 * 내용으로 덮어쓰지 않고 편집 중인 내용을 렌더링한다.
+	 */
+	public void refreshFromDisk() {
+		if (_preview == null || _textEditor == null) {
+			return;
+		}
+		IFile file = ResourceUtil.getFile(_textEditor.getEditorInput());
+		if (file == null) {
+			reloadExternalFile();
+			rerenderPreview();
+			return;
+		}
+		// 다른 작업이 작업 공간을 잠그고 있어도 화면이 멈추지 않게 백그라운드에서 확인한다. 바뀐 파일은 이클립스가 문서로
+		// 다시 읽고, 그 변경은 문서 리스너가 받아 렌더링한다
+		Display display = _preview.getControl().getDisplay();
+		Job job = Job.create("Refreshing " + file.getName(), monitor -> {
+			try {
+				file.refreshLocal(IResource.DEPTH_ZERO, monitor);
+			} finally {
+				if (!display.isDisposed()) {
+					display.asyncExec(this::rerenderPreview);
+				}
+			}
+		});
+		job.setRule(file.getWorkspace().getRuleFactory().refreshRule(file));
+		job.schedule();
+	}
+
+	/**
+	 * 작업 공간 밖의 파일이 디스크에서 바뀌었으면 다시 읽는다. 저장하지 않은 변경이 있거나 파일이 없으면 그대로 둔다.
+	 */
+	private void reloadExternalFile() {
+		IEditorInput input = _textEditor.getEditorInput();
+		Path path = EditorInputs.localPath(input);
+		if (!_textEditor.isDirty() && path != null && Files.exists(path)
+				&& _textEditor.getDocumentProvider() instanceof IDocumentProviderExtension3 provider
+				&& !provider.isSynchronized(input)) {
+			_textEditor.doRevertToSaved();
+		}
+	}
+
+	/**
+	 * Preview 탭이 보이면 내용이 그대로여도 다시 렌더링한다. 불러오지 못한 그림과 깨진 링크도 다시 확인한다.
+	 */
+	private void rerenderPreview() {
+		if (_previewDocument != null && !_preview.getControl().isDisposed()) {
+			_preview.invalidate();
+			refreshPreview();
 		}
 	}
 
@@ -457,10 +584,11 @@ public class MarkdownMultiPageEditor extends MultiPageEditorPart implements Anch
 	}
 
 	/**
-	 * Split 미리보기의 문서·스크롤 리스너를 해제한다.
+	 * Preview 탭의 문서 리스너와 Split 미리보기의 문서·스크롤 리스너를 해제한다.
 	 */
 	@Override
 	public void dispose() {
+		trackPreview(null);
 		if (_splitLive != null) {
 			_splitLive.untrack();
 		}

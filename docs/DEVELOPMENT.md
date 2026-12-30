@@ -41,6 +41,8 @@
   - Supports save, save as, undo/redo, find, and the dirty (*) indicator.
 - **Preview tab**: loads the JS viewer into an SWT `Browser`.
   - Renders the latest content when switching to the Preview tab.
+  - While the Preview tab is shown it listens to the document and re-renders after a 300 ms debounce, so a file reloaded from disk (such as after `git pull`) shows up without switching tabs.
+  - F5 (`ActionFactory.REFRESH`, connected in `MarkdownEditorContributor` only on the Preview tab) calls `refreshFromDisk()`: a background job runs `refreshLocal` on the workspace file and Eclipse reloads the document; a file outside the workspace is reverted to disk if it changed. Unsaved edits are never overwritten. The viewer also passes F5 through `kcRefresh()`, for browsers that do not hand the key to Eclipse.
   - When a file is opened for the first time, the Preview tab is shown first, unless the preferences (3.20) say otherwise (the tab order stays Source, Preview, Split).
 - **Split tab**: Source on the left, live preview on the right (half and half, adjustable by dragging the divider).
   - It creates no new control: it shares the Source tab's editor control. The tab item's data is the text editor, so editing key bindings and global actions behave exactly as in the Source tab.
