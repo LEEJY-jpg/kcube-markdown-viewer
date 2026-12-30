@@ -1178,7 +1178,7 @@ function onDoubleClick(event) {
 }
 content.addEventListener('dblclick', onDoubleClick);
 
-// 에디터의 Preview·Split 탭에서 F5 를 누르면 Eclipse 가 파일을 다시 읽는다. 처리했을 때만 브라우저의 페이지 새로 고침을 막는다
+// 에디터의 Preview·Split 탭이나 Markdown Preview 뷰에서 F5 를 누르면 Eclipse 가 파일을 다시 읽는다. 처리했을 때만 브라우저의 페이지 새로 고침을 막는다
 document.addEventListener('keydown', function(e) {
 	if (e.key === 'F5' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey
 			&& typeof kcRefresh === 'function' && kcRefresh()) {

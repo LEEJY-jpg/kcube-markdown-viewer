@@ -53,6 +53,7 @@
 - A separate view (`ViewPart`) placed next to the editor for **live preview**.
 - Tracks the active editor (`IPartListener2`); only `.md` files are targeted.
 - Detects document changes (`IDocumentListener`) and refreshes with a **300 ms debounce**.
+- F5 reloads the file of the tracked editor from disk and re-renders, the same as in the editor (`DiskRefresh`, shared with 3.1). It also works when a plain Eclipse text editor is tracked.
 - While the view is hidden behind another view, rendering and scroll sync are paused (`partHidden` → `LivePreview.setPaused(true)`). When it becomes visible again (`partVisible`), only the rendering or scroll sync skipped in the meantime is applied, in one pass; if nothing was skipped, the scroll position stays as it is.
 
 ### 3.3 Rendering approach

@@ -249,6 +249,16 @@ public class LivePreview {
 	}
 
 	/**
+	 * 추적 중인 문서가 있으면 내용이 그대로여도 다시 렌더링한다. 불러오지 못한 그림과 깨진 링크도 다시 확인한다.
+	 */
+	public void rerender() {
+		if (_document != null) {
+			_preview.invalidate();
+			refreshNow();
+		}
+	}
+
+	/**
 	 * 미리보기를 추적 중인 Source 의 맨 위 줄 위치로 스크롤한다. 갱신을 멈춘 동안에는 건너뛴 것만 기억한다.
 	 */
 	private void syncScroll() {

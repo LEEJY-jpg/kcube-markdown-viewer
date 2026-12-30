@@ -10,7 +10,7 @@ An Eclipse plug-in that lets you edit Markdown (`.md`, `.markdown`) files and pr
 - **Syntax colors in the Source tab**: Headings, lists, quotes, code, links, and emphasis are colored, with a separate set for dark themes.
 - **Folding**: Collapse the text under a heading, multi-line code blocks, comments, and front matter from the left ruler of the Source. Markdown > *Folding* collapses or expands everything.
 - **Scroll sync**: Switching tabs keeps your place, and the Split tab and the Markdown Preview view follow the Source as you scroll.
-- **Refresh**: When the file changes on disk (for example after `git pull`) and Eclipse notices it, the open Preview updates by itself. Press F5 in the editor (any tab) to check the disk right away; unsaved edits are kept.
+- **Refresh**: When the file changes on disk (for example after `git pull`) and Eclipse notices it, the open Preview updates by itself. Press F5 in the editor (any tab) or the Markdown Preview view to check the disk right away; unsaved edits are kept.
 - **Double-click to edit**: Double-click text in the Preview to open that line in the Source with the word selected.
 - **Live Markdown Preview view**: Window > Show View > Other… > Markdown > *Markdown Preview* shows your edits in a side view as you type.
 - **Outline**: The Outline view lists the headings; click one to jump there in the Source or Preview.

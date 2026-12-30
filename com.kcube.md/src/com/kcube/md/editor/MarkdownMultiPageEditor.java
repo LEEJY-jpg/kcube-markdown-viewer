@@ -1,17 +1,13 @@
 package com.kcube.md.editor;
 
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
-import org.eclipse.core.resources.IFile;
-import org.eclipse.core.resources.IResource;
 import org.eclipse.core.runtime.IProgressMonitor;
 import org.eclipse.jface.dialogs.ErrorDialog;
 import org.eclipse.core.runtime.IStatus;
 import org.eclipse.core.runtime.Status;
-import org.eclipse.core.runtime.jobs.Job;
 import org.eclipse.jface.text.BadLocationException;
 import org.eclipse.jface.text.DocumentEvent;
 import org.eclipse.jface.text.IDocument;
@@ -34,9 +30,7 @@ import org.eclipse.ui.IEditorInput;
 import org.eclipse.ui.IEditorSite;
 import org.eclipse.ui.IURIEditorInput;
 import org.eclipse.ui.PartInitException;
-import org.eclipse.ui.ide.ResourceUtil;
 import org.eclipse.ui.part.MultiPageEditorPart;
-import org.eclipse.ui.texteditor.IDocumentProviderExtension3;
 import org.eclipse.ui.texteditor.ITextEditor;
 import org.eclipse.ui.views.contentoutline.IContentOutlinePage;
 import org.slf4j.Logger;
@@ -52,6 +46,7 @@ import com.kcube.md.outline.QuickOutlineDialog;
 import com.kcube.md.prefs.Settings;
 import com.kcube.md.preview.LivePreview;
 import com.kcube.md.preview.MarkdownBrowser;
+import com.kcube.md.util.DiskRefresh;
 import com.kcube.md.util.EditorInputs;
 import com.kcube.md.util.TaskToggle;
 import com.kcube.md.util.SourceScroll;
@@ -330,58 +325,26 @@ public class MarkdownMultiPageEditor extends MultiPageEditorPart implements Anch
 	}
 
 	/**
-	 * 디스크의 파일이 바뀌었는지 확인해 다시 읽고 보이는 미리보기(Preview·Split 탭)를 다시 렌더링한다 (F5). 저장하지 않은 변경이 있으면 디스크
-	 * 내용으로 덮어쓰지 않고 편집 중인 내용을 렌더링한다.
+	 * 디스크의 파일이 바뀌었는지 확인해 다시 읽고 보이는 미리보기(Preview·Split 탭)를 다시 렌더링한다 (F5). 저장하지 않은
+	 * 변경이 있으면 디스크 내용으로 덮어쓰지 않고 편집 중인 내용을 렌더링한다.
 	 */
 	public void refreshFromDisk() {
 		if (_textEditor == null) {
 			return;
 		}
-		IFile file = ResourceUtil.getFile(_textEditor.getEditorInput());
-		if (file == null) {
-			reloadExternalFile();
-			rerenderPreview();
-			return;
-		}
-		// 다른 작업이 작업 공간을 잠그고 있어도 화면이 멈추지 않게 백그라운드에서 확인한다. 바뀐 파일은 이클립스가 문서로
-		// 다시 읽고, 그 변경은 문서 리스너가 받아 렌더링한다
-		Display display = getSite().getShell().getDisplay();
-		Job job = Job.create("Refreshing " + file.getName(), monitor -> {
-			try {
-				file.refreshLocal(IResource.DEPTH_ZERO, monitor);
-			} finally {
-				if (!display.isDisposed()) {
-					display.asyncExec(this::rerenderPreview);
-				}
-			}
-		});
-		job.setRule(file.getWorkspace().getRuleFactory().refreshRule(file));
-		job.schedule();
+		DiskRefresh.run(_textEditor, this::rerenderPreview);
 	}
 
 	/**
-	 * 작업 공간 밖의 파일이 디스크에서 바뀌었으면 다시 읽는다. 저장하지 않은 변경이 있거나 파일이 없으면 그대로 둔다.
-	 */
-	private void reloadExternalFile() {
-		IEditorInput input = _textEditor.getEditorInput();
-		Path path = EditorInputs.localPath(input);
-		if (!_textEditor.isDirty() && path != null && Files.exists(path)
-				&& _textEditor.getDocumentProvider() instanceof IDocumentProviderExtension3 provider
-				&& !provider.isSynchronized(input)) {
-			_textEditor.doRevertToSaved();
-		}
-	}
-
-	/**
-	 * Preview 탭이나 Split 탭이 보이면 내용이 그대로여도 미리보기를 다시 렌더링한다. 불러오지 못한 그림과 깨진 링크도 다시 확인한다.
+	 * Preview 탭이나 Split 탭이 보이면 내용이 그대로여도 미리보기를 다시 렌더링한다. 불러오지 못한 그림과 깨진 링크도 다시
+	 * 확인한다.
 	 */
 	private void rerenderPreview() {
 		if (_previewDocument != null && !_preview.getControl().isDisposed()) {
 			_preview.invalidate();
 			refreshPreview();
-		} else if (_splitLive != null && _splitLive.getTracked() != null) {
-			_splitPreview.invalidate();
-			_splitLive.refreshNow();
+		} else if (_splitLive != null) {
+			_splitLive.rerender();
 		}
 	}
 

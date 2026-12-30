@@ -10,10 +10,16 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
+import java.util.List;
 
 import org.eclipse.core.filesystem.EFS;
 import org.eclipse.core.resources.IFile;
 import org.eclipse.swt.browser.Browser;
+import org.eclipse.swt.widgets.Control;
+import org.eclipse.ui.IViewPart;
+import org.eclipse.ui.IWorkbenchPage;
+import org.eclipse.ui.PlatformUI;
+import org.eclipse.ui.handlers.IHandlerService;
 import org.eclipse.ui.ide.IDE;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -23,12 +29,15 @@ import org.junit.jupiter.api.io.TempDir;
 import com.kcube.md.editor.MarkdownMultiPageEditor;
 
 /**
- * 파일이 밖에서 바뀌었을 때 Preview 탭의 자동 갱신과 에디터의 F5.
+ * 파일이 밖에서 바뀌었을 때 Preview 탭의 자동 갱신과, 에디터·Markdown Preview 뷰의 F5.
  */
 class RefreshUiTest {
 
 	/** 이클립스의 Refresh(F5) 명령 */
 	private static final String REFRESH = "org.eclipse.ui.file.refresh";
+
+	/** Markdown Preview 뷰 ID */
+	private static final String PREVIEW_VIEW = "com.kcube.md.preview";
 
 	/** 뷰어에서 F5 를 누른 것처럼 하는 스크립트. 브라우저 기본 동작을 막았으면 true 를 돌려준다 */
 	private static final String PRESS_F5 = "return !document.dispatchEvent("
@@ -178,6 +187,51 @@ class RefreshUiTest {
 		writeOutside(file.getLocation().toFile().toPath(), "# 바뀜\n\n글\n");
 		_ws.run(REFRESH);
 		Workspace.waitFor("update", () -> _ws.document().get().contains("바뀜"));
+	}
+
+	/**
+	 * Markdown Preview 뷰를 활성화하고, 이클립스의 Refresh 명령과 뷰어의 F5 가 모두 파일을 다시 읽는지 본다.
+	 *
+	 * @param path 에디터에 열린 파일
+	 * @throws Exception 뷰를 열거나 명령을 실행할 수 없는 경우
+	 */
+	private static void checkViewRefresh(Path path) throws Exception {
+		IWorkbenchPage page = Workspace.page();
+		IViewPart view = page.showView(PREVIEW_VIEW);
+		try {
+			// Source 탭이나 기본 텍스트 에디터를 열어 두므로 보이는 브라우저는 뷰의 것뿐이다
+			List<Browser> browsers = Workspace.find(view.getSite().getShell(), Browser.class).stream()
+					.filter(Control::isVisible).toList();
+			assertEquals(1, browsers.size());
+			Browser browser = browsers.get(0);
+			Workspace.waitFor("view", () -> Boolean.TRUE.equals(browser.evaluate("return typeof renderMarkdown === 'function';"))
+					&& shows(browser, "처음"));
+			assertEquals(view, page.getActivePart());
+			writeOutside(path, "# 바뀜\n\n글\n");
+			PlatformUI.getWorkbench().getService(IHandlerService.class).executeCommand(REFRESH, null);
+			Workspace.waitFor("command", () -> shows(browser, "바뀜"));
+			writeOutside(path, "# 키\n\n글\n");
+			assertEquals(Boolean.TRUE, browser.evaluate(PRESS_F5));
+			Workspace.waitFor("key", () -> shows(browser, "키"));
+		} finally {
+			page.hideView(view);
+		}
+	}
+
+	/** Markdown Preview 뷰의 F5 가 따라가는 에디터의 파일을 다시 읽는다 */
+	@Test
+	void refreshWorksInView() throws Exception {
+		IFile file = _ws.file("a.md", "# 처음\n\n글\n");
+		_ws.open(file, Workspace.SOURCE);
+		checkViewRefresh(file.getLocation().toFile().toPath());
+	}
+
+	/** 이클립스 기본 텍스트 에디터를 따라가는 뷰에서도 F5 가 동작한다 */
+	@Test
+	void refreshWorksInViewOfPlainEditor() throws Exception {
+		IFile file = _ws.file("a.md", "# 처음\n\n글\n");
+		IDE.openEditor(Workspace.page(), file, "org.eclipse.ui.DefaultTextEditor");
+		checkViewRefresh(file.getLocation().toFile().toPath());
 	}
 
 	/** 저장하지 않은 변경은 F5 를 눌러도 남는다 */

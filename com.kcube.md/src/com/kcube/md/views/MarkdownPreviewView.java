@@ -1,5 +1,6 @@
 package com.kcube.md.views;
 
+import org.eclipse.jface.action.Action;
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.SWTError;
 import org.eclipse.swt.SWTException;
@@ -11,6 +12,7 @@ import org.eclipse.ui.IPartListener2;
 import org.eclipse.ui.IWorkbenchPage;
 import org.eclipse.ui.IWorkbenchPart;
 import org.eclipse.ui.IWorkbenchPartReference;
+import org.eclipse.ui.actions.ActionFactory;
 import org.eclipse.ui.part.ViewPart;
 import org.eclipse.ui.texteditor.ITextEditor;
 import org.slf4j.Logger;
@@ -18,6 +20,7 @@ import org.slf4j.LoggerFactory;
 
 import com.kcube.md.preview.LivePreview;
 import com.kcube.md.preview.MarkdownBrowser;
+import com.kcube.md.util.DiskRefresh;
 import com.kcube.md.util.EditorInputs;
 
 /**
@@ -88,9 +91,30 @@ public class MarkdownPreviewView extends ViewPart {
 			return;
 		}
 		_live = new LivePreview(_preview);
+		_preview.setRefreshHandler(this::refreshFromDisk);
+		getViewSite().getActionBars().setGlobalActionHandler(ActionFactory.REFRESH.getId(), new Action() {
+			/**
+			 * 따라가는 에디터의 파일을 다시 읽고 이 뷰를 갱신한다.
+			 */
+			@Override
+			public void run() {
+				refreshFromDisk();
+			}
+		});
 		IWorkbenchPage page = getSite().getPage();
 		page.addPartListener(_partListener);
 		track(page.getActiveEditor());
+	}
+
+	/**
+	 * 따라가는 에디터의 파일이 디스크에서 바뀌었는지 확인해 다시 읽고 이 뷰를 다시 렌더링한다 (F5). 따라가는 에디터가
+	 * 없으면 아무 일도 하지 않는다.
+	 */
+	private void refreshFromDisk() {
+		ITextEditor tracked = _live.getTracked();
+		if (tracked != null) {
+			DiskRefresh.run(tracked, _live::rerender);
+		}
 	}
 
 	/**
