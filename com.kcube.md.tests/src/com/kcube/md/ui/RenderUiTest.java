@@ -56,6 +56,23 @@ class RenderUiTest {
 	}
 
 	/**
+	 * 테이블에 색과 이름을 지정한 ER 다이어그램을 오류 없이 그린다.
+	 */
+	@Test
+	void drawsStyledErDiagram() throws Exception {
+		_ws.open(_ws.file("erd.md", "```mermaid\nerDiagram\n  ofUser ||..o{ tm_note : \"보낸 사람\"\n"
+				+ "  ofUser[\"ofUser (Openfire)\"]\n  classDef default fill:#dbeafe,stroke:#2563eb\n"
+				+ "  classDef openfire fill:#e5e7eb,stroke-dasharray:5 4\n  class ofUser openfire\n```\n"), Workspace.PREVIEW);
+		Browser browser = _ws.browser();
+		Workspace.waitFor("ER 다이어그램 그리기", () -> Boolean.TRUE
+				.equals(browser.evaluate("return !!document.querySelector('pre.kc-mermaid svg, .kc-mermaid-error');")));
+		assertEquals("", browser.evaluate(
+				"var e = document.querySelector('.kc-mermaid-error'); return e ? e.textContent : '';"));
+		assertEquals(Boolean.TRUE, browser.evaluate(
+				"return document.querySelector('pre.kc-mermaid').textContent.indexOf('ofUser (Openfire)') >= 0;"));
+	}
+
+	/**
 	 * @param sections 절의 수
 	 * @return 그림, 접는 블록, 코드 다음에 절이 이어지는 문서
 	 */

@@ -94,7 +94,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 --------------------------------------------------------------------------------
-4. Mermaid 11.4.1 (MIT License)
+4. Mermaid 11.17.2 (MIT License)
    https://mermaid.js.org/
    File: js/mermaid.min.js (also embeds its own MIT/ISC/BSD dependencies,
    whose notices are included in the file header comments)

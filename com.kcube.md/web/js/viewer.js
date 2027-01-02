@@ -462,7 +462,7 @@ var mermaidTheme = '';
 var mermaidQueue = Promise.resolve();
 /** 캐시 최대 항목 수 */
 var MERMAID_CACHE_LIMIT = 100;
-/** mermaid.min.js 로딩 Promise. 크기가 커서(약 2.5MB) mermaid 블록이 처음 나올 때만 불러온다. */
+/** mermaid.min.js 로딩 Promise. 크기가 커서(약 3.6MB) mermaid 블록이 처음 나올 때만 불러온다. */
 var mermaidLoading = null;
 
 /**
