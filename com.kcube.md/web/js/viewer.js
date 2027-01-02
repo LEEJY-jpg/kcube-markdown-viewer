@@ -176,7 +176,7 @@ function applyFont(family, sizePx) {
 	// 글꼴이 바뀌면 글자가 잘린다. :not() 이 우선순위를 높여 아래 mermaid 규칙을 이기므로 여기서도 제외해야 한다
 	var css = '.MarkDownViewer, .MarkDownViewer *:not(.katex):not(.katex *):not(.kc-mermaid):not(.kc-mermaid *) { font-family: ' + face + ' !important; }'
 		+ '.MarkDownViewer { font-size: ' + sizePx + 'px !important; }'
-		+ '.MarkDownViewer .kc-mermaid, .MarkDownViewer .kc-mermaid * { font-family: "trebuchet ms", verdana, arial, sans-serif !important; }'
+		+ '.MarkDownViewer .kc-mermaid, .MarkDownViewer .kc-mermaid * { font-family: Arimo, Arial, "Liberation Sans", Helvetica, sans-serif !important; }'
 		+ '.MarkDownViewer pre, .MarkDownViewer code { font-size: 1em !important; }'
 		+ '.MarkDownViewer h1 { font-size: 1.6em !important; }'
 		+ '.MarkDownViewer h2 { font-size: 1.4em !important; }'
@@ -462,7 +462,7 @@ var mermaidTheme = '';
 var mermaidQueue = Promise.resolve();
 /** 캐시 최대 항목 수 */
 var MERMAID_CACHE_LIMIT = 100;
-/** mermaid.min.js 로딩 Promise. 크기가 커서(약 3.6MB) mermaid 블록이 처음 나올 때만 불러온다. */
+/** mermaid.min.js 로딩 Promise. 크기가 커서(약 2.7MB) mermaid 블록이 처음 나올 때만 불러온다. */
 var mermaidLoading = null;
 
 /**

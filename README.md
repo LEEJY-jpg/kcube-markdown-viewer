@@ -80,7 +80,7 @@ com.kcube.md.update-site  p2 update site
 | [markdown-it](https://github.com/markdown-it/markdown-it) 13.0.1 | MIT |
 | [highlight.js](https://highlightjs.org/) 11.8.0 | BSD-3-Clause |
 | [Bootstrap](https://getbootstrap.com/) CSS | MIT |
-| [Mermaid](https://mermaid.js.org/) 11.17.2 | MIT |
+| [Mermaid](https://mermaid.js.org/) 13.0.0 | MIT |
 | [KaTeX](https://katex.org/) 0.16.11 | MIT |
 
 See [THIRD_PARTY_NOTICES.txt](com.kcube.md/web/THIRD_PARTY_NOTICES.txt) for details.
