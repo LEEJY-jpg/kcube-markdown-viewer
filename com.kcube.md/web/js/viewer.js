@@ -91,6 +91,26 @@ var md = window.markdownit({
 	highlight: highlightCode
 });
 
+/**
+ * 자동 링크의 메일 주소에서 뒤에 붙은 조사를 뺀다 ('a@b.com으로' → 'a@b.com'). linkify 는 한글도 도메인 글자로 보기 때문이다.
+ * 'a@b.한국' 처럼 점 뒤가 한글인 도메인은 그대로 둔다.
+ */
+var linkifyMatch = md.linkify.match;
+md.linkify.match = function(text) {
+	var matches = linkifyMatch.call(this, text);
+	(matches || []).forEach(function(match) {
+		var josa = match.schema === 'mailto:' && /@[\x21-\x7e]*[a-z0-9]([ㄱ-ㅎㅏ-ㅣ가-힣]+)$/i.exec(match.raw);
+		if (josa) {
+			var length = josa[1].length;
+			match.lastIndex -= length;
+			match.raw = match.raw.slice(0, -length);
+			match.text = match.text.slice(0, -length);
+			match.url = match.url.slice(0, -length);
+		}
+	});
+	return matches;
+};
+
 // 원시 HTML 중 안전한 태그 (html.js)
 if (typeof kcHtml === 'function') {
 	md.use(kcHtml);

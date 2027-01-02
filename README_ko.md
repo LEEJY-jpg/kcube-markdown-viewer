@@ -77,11 +77,11 @@ com.kcube.md.update-site  p2 업데이트 사이트
 
 | 구성요소 | 라이선스 |
 |---|---|
-| [markdown-it](https://github.com/markdown-it/markdown-it) 13.0.1 | MIT |
-| [highlight.js](https://highlightjs.org/) 11.8.0 | BSD-3-Clause |
+| [markdown-it](https://github.com/markdown-it/markdown-it) 15.3.0 | MIT |
+| [highlight.js](https://highlightjs.org/) 11.13.0 | BSD-3-Clause |
 | [Bootstrap](https://getbootstrap.com/) CSS | MIT |
 | [Mermaid](https://mermaid.js.org/) 13.0.0 | MIT |
-| [KaTeX](https://katex.org/) 0.16.11 | MIT |
+| [KaTeX](https://katex.org/) 0.19.8 | MIT |
 
 자세한 내용은 [THIRD_PARTY_NOTICES.txt](com.kcube.md/web/THIRD_PARTY_NOTICES.txt) 를 참고하세요.
 

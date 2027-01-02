@@ -291,7 +291,7 @@ kcube-markdown-viewer/
 │   │   ├── viewer.html
 │   │   ├── css/                            # bootstrap, highlight theme, MarkDownViewer.css, viewer.css, export.css (exported files only)
 │   │   ├── js/                             # markdown-it, highlight.js, html.js, frontmatter.js, gfm.js, math.js, viewer.js, search.js, zoom.js, export.js, richcopy.js, lightbox.js, toc.js, compare.js
-│   │   └── katex/                          # KaTeX 0.16.11 (min js/css, woff2 fonts)
+│   │   └── katex/                          # KaTeX 0.19.8 (min js/css, woff2 fonts)
 │   └── src/com/kcube/md/
 │       ├── editor/
 │       │   ├── MarkdownMultiPageEditor.java    # Source/Preview/Split tab editor

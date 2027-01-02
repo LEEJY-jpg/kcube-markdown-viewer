@@ -65,3 +65,17 @@ test('Java 의 HtmlTags 와 목록이 같다', () => {
 	const tags = Object.keys(viewer.KC_HTML_TAGS).concat(Object.keys(viewer.KC_HTML_UNWRAPPED)).sort();
 	assert.deepEqual(names, tags);
 });
+
+test('자동 링크는 http 주소와 메일 주소에만 건다', () => {
+	assert.equal(render('README.md, www.example.com'), '<p data-line="0">README.md, www.example.com</p>');
+	assert.equal(render('http://a.kr/b'), '<p data-line="0"><a href="http://a.kr/b">http://a.kr/b</a></p>');
+	assert.equal(render('a@b.com으로 보냄, c@d.kr'),
+		'<p data-line="0"><a href="mailto:a@b.com">a@b.com</a>으로 보냄, <a href="mailto:c@d.kr">c@d.kr</a></p>');
+	assert.equal(viewer.md.linkify.match('a@b.한국')[0].raw, 'a@b.한국');
+});
+
+test('따옴표가 아주 많은 문서도 금방 그린다', () => {
+	const start = Date.now();
+	render('"'.repeat(150000));
+	assert.ok(Date.now() - start < 2000);
+});
