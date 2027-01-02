@@ -68,6 +68,7 @@
   - 폴더 URI 가 바뀌었거나, 비교 화면(`renderDiff`) 다음이거나, 다른 코드가 본문의 최상위 노드를 넣고 뺀 것을 알아채면 전체를 새로 그린다. **`#content` 의 자식을 직접 바꾸는 코드는 `contentBlocks = null` 로 알려야 한다.**
 - 문법 강조 결과는 언어 + 코드 원문을 키로 보관해(`highlightCached`) 바뀌지 않은 코드 블록을 다시 강조하지 않는다. 직전 렌더링에 쓴 결과만 남기므로 큰 코드 블록을 고쳐도 옛 결과가 쌓이지 않는다.
 - 문법: markdown-it 기본(CommonMark + 표, 취소선, 자동 링크 `linkify`)에 GitHub 확장을 `js/gfm.js` 플러그인으로 더한다 (외부 플러그인 없이 직접 구현).
+  - 자동 링크: `http://` 처럼 프로토콜이 있는 주소와 메일 주소만 링크로 만든다 (markdown-it 15 의 기본값). `www.example.com` 이나 `README.md` 는 글자로 둔다. 메일 주소 뒤에 붙은 조사는 링크에서 뺀다 (`viewer.js`).
   - 작업 목록: `- [ ]` / `- [x]` → 읽기 전용 체크박스 (`li.task-list-item`, 목록에 `contains-task-list`).
   - 알림 상자: 인용 첫 줄이 `[!NOTE]`/`[!TIP]`/`[!IMPORTANT]`/`[!WARNING]`/`[!CAUTION]` 이면 그 줄을 지우고 제목을 넣은 `blockquote.markdown-alert-*`.
   - 각주: `[^이름]` 참조와 `[^이름]: 내용` 정의 (4칸 들여쓴 다음 줄까지). 정의는 문서 끝 `section.footnotes` 로 옮겨 참조 순서로 번호를 매기고, 참조되지 않은 정의는 버린다. `#fn-N` / `#fnref-N` 링크로 오간다.
@@ -392,6 +393,31 @@ kcube-markdown-viewer/
 - 문자열 전달은 반드시 `JsUtils.toJsString()` 사용
   - `"`, `\`, `\n`, `\r`, `\u2028`, `\u2029` 이스케이프
   - `<` → `\u003c` 치환 (`</script>` 주입 방지)
+
+### 4.5 외부 라이브러리 버전
+
+`web/` 에 파일째 넣어 배포한다. 최신 버전과 보안 권고는 2027-01-02 에 npm 에서 확인했다.
+
+| 라이브러리 | 사용 버전 | 최신 버전 | npm 패키지의 파일 → `web/` |
+|---|---|---|---|
+| markdown-it | 15.3.0 | 15.3.0 | `markdown-it`: `dist/browser/markdown-it.umd.min.js` → `js/markdown-it.min.js` |
+| highlight.js | 11.13.0 | 11.13.0 | `@highlightjs/cdn-assets`: `highlight.min.js` → `js/`, `styles/default.min.css` → `css/` |
+| Mermaid | 13.0.0 | 13.0.0 | `mermaid`: `dist/mermaid.min.js` → `js/` |
+| KaTeX | 0.19.8 | 0.19.8 | `katex`: `dist/katex.min.js`, `dist/katex.min.css`, `dist/fonts/*.woff2` → `katex/` |
+| Bootstrap (CSS 만) | 3.2.0 | 5.3.9 (3.x 는 3.4.1) | `bootstrap`: `dist/css/bootstrap.css` → `css/` |
+
+빌드 도구 Tycho 는 4.0.13 이다 (최신 5.0.4, 시험하지 않음). 배포하는 플러그인에는 들어가지 않는다.
+
+**Bootstrap 을 3.2.0 에 두는 이유**
+- 5.3.9 는 일반 인용문의 막대와 들여쓰기가 없어지고, h5·h6 이 h4 보다 크거나 같아지며, 여백·링크·코드 블록 모양도 달라진다. `:root` 의 `scroll-behavior: smooth` 때문에 스크롤 동기화와 검색 테스트도 실패한다.
+- 3.4.1 은 링크 색 말고는 화면이 같다. 다만 인쇄 규칙이 `@media print {\n  *,` 로 시작해 `HtmlExporter` 가 지우지 못하므로 함께 고쳐야 한다.
+- 3.2.0 에 걸린 보안 권고는 Bootstrap 의 JavaScript 쪽 문제로 보이며, 여기서는 CSS 만 쓴다.
+
+**라이브러리를 올릴 때**
+1. 위 표의 파일을 바꾼다. markdown-it 은 13.0.1 에서 올리면서 배포 파일의 경로와 이름이 바뀌었다.
+2. `web/THIRD_PARTY_NOTICES.txt`, `README.md`, `README_ko.md`, 이 표의 버전을 고친다.
+3. `node --test com.kcube.md.tests/web/html.test.js` 와 `mvn verify -Pui-tests` 를 돌리고, 밝은 테마와 어두운 테마에서 화면을 확인한다.
+4. Mermaid 는 기본 글꼴이 바뀔 수 있다. 잰 크기와 그린 크기가 다르면 글자가 잘리므로 `viewer.js` 의 그림 글꼴을 Mermaid 의 기본 글꼴과 맞춘다.
 
 ## 5. 기술 제약 및 주의사항
 

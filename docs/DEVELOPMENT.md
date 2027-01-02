@@ -68,6 +68,7 @@
   - Everything is drawn again when the folder URI changed, after the comparison view (`renderDiff`), or when other code is found to have added or removed top-level nodes of the body. **Code that changes the children of `#content` directly must say so with `contentBlocks = null`.**
 - Syntax highlighting results are cached by language + source (`highlightCached`), so unchanged code blocks are not highlighted again. Only the results used by the latest render are kept, so editing a large code block does not pile up old results.
 - Syntax: markdown-it defaults (CommonMark + tables, strikethrough, autolinks via `linkify`) plus GitHub extensions in the `js/gfm.js` plugin (written in-house, no external plugins).
+  - Autolinks: only addresses with a protocol such as `http://` and mail addresses become links (the markdown-it 15 default). `www.example.com` and `README.md` stay as text. A Korean particle right after a mail address is left out of the link (`viewer.js`).
   - Task lists: `- [ ]` / `- [x]` → read-only checkboxes (`li.task-list-item`, `contains-task-list` on the list).
   - Alerts: a block quote whose first line is `[!NOTE]`/`[!TIP]`/`[!IMPORTANT]`/`[!WARNING]`/`[!CAUTION]` loses that line and becomes `blockquote.markdown-alert-*` with a title.
   - Footnotes: `[^name]` references and `[^name]: text` definitions (continuing on lines indented by 4). Definitions move to a `section.footnotes` at the end, numbered in reference order; unreferenced definitions are dropped. `#fn-N` / `#fnref-N` links jump back and forth.
@@ -392,6 +393,31 @@ kcube-markdown-viewer/
 - Always use `JsUtils.toJsString()` to pass strings
   - Escape `"`, `\`, `\n`, `\r`, ` `, ` `
   - Replace `<` with `<` (prevents `</script>` injection)
+
+### 4.5 Third-party library versions
+
+The files are bundled in `web/`. Latest versions and security advisories were checked on npm on 2027-01-02.
+
+| Library | Used | Latest | File in the npm package → `web/` |
+|---|---|---|---|
+| markdown-it | 15.3.0 | 15.3.0 | `markdown-it`: `dist/browser/markdown-it.umd.min.js` → `js/markdown-it.min.js` |
+| highlight.js | 11.13.0 | 11.13.0 | `@highlightjs/cdn-assets`: `highlight.min.js` → `js/`, `styles/default.min.css` → `css/` |
+| Mermaid | 13.0.0 | 13.0.0 | `mermaid`: `dist/mermaid.min.js` → `js/` |
+| KaTeX | 0.19.8 | 0.19.8 | `katex`: `dist/katex.min.js`, `dist/katex.min.css`, `dist/fonts/*.woff2` → `katex/` |
+| Bootstrap (CSS only) | 3.2.0 | 5.3.9 (3.4.1 for 3.x) | `bootstrap`: `dist/css/bootstrap.css` → `css/` |
+
+The build tool Tycho is at 4.0.13 (latest 5.0.4, not tried). It is not part of the distributed plugin.
+
+**Why Bootstrap stays at 3.2.0**
+- 5.3.9 removes the bar and indentation of plain block quotes, makes h5 and h6 as large as or larger than h4, and changes spacing, links, and code blocks. Its `scroll-behavior: smooth` on `:root` also breaks the scroll synchronization and search tests.
+- 3.4.1 looks the same except for the link color, but its print rules start with `@media print {\n  *,`, which `HtmlExporter` does not remove, so that code has to change with it.
+- The security advisories for 3.2.0 appear to concern Bootstrap's JavaScript; only the CSS is used here.
+
+**Upgrading a library**
+1. Replace the files in the table above. The path and name of the markdown-it distribution file changed after 13.0.1.
+2. Update the version in `web/THIRD_PARTY_NOTICES.txt`, `README.md`, `README_ko.md`, and this table.
+3. Run `node --test com.kcube.md.tests/web/html.test.js` and `mvn verify -Pui-tests`, and check the page in the light and dark themes.
+4. Mermaid may change its default font. Text is cut off when the measured and drawn sizes differ, so keep the diagram font in `viewer.js` the same as Mermaid's default.
 
 ## 5. Technical constraints and notes
 
